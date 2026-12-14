@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Manrope } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { Toaster } from "sonner";
@@ -9,18 +8,6 @@ import { ChatWidget } from "@/components/chat/ChatWidget";
 import { SocialProofProvider } from "@/components/engagement/SocialProofProvider";
 import { ExitIntentModal } from "@/components/engagement/ExitIntentModal";
 import { PWARegister } from "@/components/pwa/PWARegister";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dbmart.ng"),
@@ -77,7 +64,6 @@ export const viewport: Viewport = {
   themeColor: "#0B3C7B",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({
@@ -86,7 +72,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${manrope.variable}`}>
+    <html lang="en">
       <body className="min-h-screen bg-surface font-sans text-gray-900 antialiased">
         <OrganizationJsonLd />
         <LenisProvider>

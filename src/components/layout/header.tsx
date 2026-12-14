@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -10,15 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Menu, X, User, LogOut } from "lucide-react";
 
 export function Header() {
-  const [isScrolled, setIsScrolled] = useState(false);
+  // Always solid: most pages are light, where a transparent header is unreadable.
+  const isScrolled = true;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, role, loading, signOut } = useAuth();
-
-  useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   const navLinks = [
     { href: "/browse", label: "Browse" },
@@ -41,7 +36,7 @@ export function Header() {
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-500",
         isScrolled
-          ? "bg-white/85 backdrop-blur-3xl shadow-lg border-b border-white/30"
+          ? "bg-white border-b border-slate-200"
           : "bg-transparent"
       )}
       style={isScrolled ? { backgroundImage: 'radial-gradient(ellipse at 20% 50%, rgba(201, 176, 55, 0.03) 0%, transparent 50%)' } : {}}
@@ -51,14 +46,14 @@ export function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3 shrink-0">
             <Image
-              src="/brand/logo-flat.png"
+              src="/brand/logo-mark.png"
               alt="DBMartNG"
               width={40}
               height={40}
               className="h-9 w-9"
               priority
             />
-            <span className="text-xl font-bold font-display hidden sm:block">
+            <span className="text-lg font-bold font-display">
               <span className={isScrolled ? "text-brand-navy" : "text-white"}>
                 DBMart<span className="text-brand-gold">NG</span>
               </span>

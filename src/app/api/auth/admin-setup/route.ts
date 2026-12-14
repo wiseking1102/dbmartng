@@ -1,19 +1,22 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getRequestUser } from "@/lib/auth/session-user";
 
 export async function POST(request: Request) {
   try {
-    const { email, userId, fullName } = await request.json();
+    const { fullName } = await request.json();
 
-    if (!email || !userId) {
-      return NextResponse.json(
-        { error: "Email and userId are required" },
-        { status: 400 }
-      );
+    // The caller must be signed in (they verified an emailed code). Identity
+    // comes from that session, never from the request body.
+    const sessionUser = await getRequestUser(request);
+
+    if (!sessionUser?.email || !sessionUser.email_confirmed_at) {
+      return NextResponse.json({ error: "Verify your email first" }, { status: 401 });
     }
 
+    const userId = sessionUser.id;
     const adminClient = createAdminClient();
-    const normalizedEmail = email.toLowerCase().trim();
+    const normalizedEmail = sessionUser.email.toLowerCase().trim();
 
     // Verify the identifier is in the allowlist and not yet claimed
     const { data: allowlistEntry, error: lookupError } = await (adminClient
@@ -45,7 +48,7 @@ export async function POST(request: Request) {
     }
 
     // Create user profile with admin role (using service role bypasses RLS)
-    const { error: insertError } = await adminClient.from("users").insert({
+    const { error: insertError } = await adminClient.from("users").upsert({
       id: userId,
       email: normalizedEmail,
       role: "admin",

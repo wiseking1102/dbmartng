@@ -266,7 +266,7 @@ export default async function VendorProfilePage({
        image_urls, is_service, is_featured`
     )
     .eq("vendor_id", vendor.id)
-    .eq("status", "active")
+    .eq("status", "approved")
     .order("is_featured", { ascending: false })
     .order("is_promoted", { ascending: false })
     .order("created_at", { ascending: false })

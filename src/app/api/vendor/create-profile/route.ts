@@ -262,10 +262,12 @@ export async function POST(request: Request) {
     const normalizedVerifiedPhone = normalizePhone(verifiedPhone);
     const normalizedAuthPhone = normalizePhone(authUser.phone);
 
+    // Needs an SMS provider configured in Supabase, so it is opt-in.
     if (
-      !normalizedVerifiedPhone ||
+      process.env.NEXT_PUBLIC_REQUIRE_PHONE_VERIFICATION === "true" &&
+      (!normalizedVerifiedPhone ||
       !normalizedAuthPhone ||
-      normalizedVerifiedPhone !== normalizedAuthPhone
+      normalizedVerifiedPhone !== normalizedAuthPhone)
     ) {
       return NextResponse.json(
         {

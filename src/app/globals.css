@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/unbounded";
 
 /* ─── Brand Design Tokens ─── */
 @theme {
@@ -20,8 +22,9 @@
   --color-accent-warning: #f59e0b;
   --color-accent-error: #ef4444;
   --color-accent-info: #3b82f6;
-  --font-sans: "Inter", "Manrope", system-ui, -apple-system, sans-serif;
-  --font-display: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans Variable", system-ui, sans-serif;
+  --font-display: "Unbounded Variable", system-ui, sans-serif;
+  --color-brand-ink: #0a1f44;
 
   /* Custom spacing (non-standard Tailwind values) */
   --spacing: 0.25rem;
@@ -343,4 +346,22 @@
 }
 .clip-blob-inverse {
   clip-path: polygon(15% 0, 100% 15%, 100% 100%, 0 100%);
+}
+
+/* ── DBMart surfaces: solid, legible, cheap to paint on mid-range phones ── */
+.glass, .glass-strong {
+  background: #fff;
+  backdrop-filter: none;
+  border: 1px solid #e3e8f0;
+  box-shadow: 0 1px 2px rgb(10 31 68 / 0.06);
+}
+.gradient-text { background: none; color: inherit; animation: none; }
+h1, h2 { letter-spacing: -0.025em; text-wrap: balance; }
+.field {
+  width: 100%; height: 3rem; border-radius: 0.75rem; border: 1px solid #cbd5e1;
+  background: #fff; padding: 0 0.875rem; font-size: 1rem; color: #0a1f44;
+}
+.field:focus { outline: 2px solid var(--color-brand-gold); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

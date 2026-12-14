@@ -43,7 +43,7 @@ export function Footer() {
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-3 mb-4">
               <Image
-                src="/brand/logo-flat.png"
+                src="/brand/logo-mark.png"
                 alt="DBMartNG"
                 width={36}
                 height={36}

@@ -1,4 +1,4 @@
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getRequestUser } from "@/lib/auth/session-user";
 
 export type AuthUser = {
   id: string;
@@ -13,34 +13,13 @@ export type AuthUser = {
 export async function getBearerUser(
   request: Request
 ): Promise<AuthUser | null> {
-  const authHeader = request.headers.get("authorization");
-
-  if (!authHeader?.startsWith("Bearer ")) {
-    return null;
-  }
-
-  const token = authHeader.slice("Bearer ".length).trim();
-
-  if (!token) {
-    return null;
-  }
-
   try {
-    const adminClient = createAdminClient() as any;
+    const user = await getRequestUser(request);
+    if (!user) return null;
 
-    const { data, error } = await adminClient.auth.getUser(token);
-
-    if (error || !data?.user) {
-      return null;
-    }
-
-    return {
-      id: data.user.id,
-      email: data.user.email ?? null,
-      phone: data.user.phone ?? null,
-    };
+    return { id: user.id, email: user.email ?? null, phone: user.phone ?? null };
   } catch (error) {
-    console.error("Bearer authentication error:", error);
+    console.error("Request authentication error:", error);
     return null;
   }
 }

@@ -137,7 +137,7 @@ export async function GET(request: Request) {
           | null) || [];
 
       for (const vendor of vendors) {
-        vendorById.set(vendor.id, vendor);
+        vendorById.set(vendor.id, { ...vendor, category_name: vendor.categories?.name ?? null });
       }
     }
 

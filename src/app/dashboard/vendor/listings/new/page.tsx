@@ -283,6 +283,27 @@ export default function NewListingPage() {
     setImageUrl("");
   }, [imageUrl, imageUrls]);
 
+  const [uploading, setUploading] = useState(false);
+
+  const handleFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setUploading(true);
+    try {
+      for (const file of Array.from(files).slice(0, 8 - imageUrls.length)) {
+        const form = new FormData();
+        form.append("file", file);
+        const response = await fetch("/api/upload", { method: "POST", body: form });
+        const result = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(result?.error || "Upload failed.");
+        setImageUrls((current) => [...current, result.url]);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleRemoveImage = useCallback((index: number) => {
     setImageUrls((current) => current.filter((_, i) => i !== index));
   }, []);
@@ -404,51 +425,24 @@ export default function NewListingPage() {
         );
       }
 
-      /*
-       * Generate a reasonably unique slug.
-       */
-      const baseSlug =
-        title
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)+/g, "") || "listing";
-
-      const slug = `${baseSlug}-${Date.now().toString(36)}`;
-
-      /*
-       * VIP vendors can publish immediately.
-       * Normal vendors enter the review workflow.
-       */
-      const initialStatus = vendorProfile.is_vip
-        ? "approved"
-        : "pending_review";
-
-      const finalImageUrls =
-        imageUrls.length > 0
-          ? imageUrls
-          : [
-              "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99e?w=1200&auto=format&fit=crop&q=80",
-            ];
-
-      const { error: insertError } = await supabase
-        .from("listings")
-        .insert({
-          vendor_id: vendorProfile.id,
+      const response = await fetch("/api/vendor/listings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           title: title.trim(),
-          slug,
           description: description.trim(),
           price: parsedPrice,
-          price_period: pricePeriod,
-          category_id: categoryId,
-          is_service: listingType === "service",
+          pricePeriod,
+          categoryId,
+          isService: listingType === "service",
           tags,
-          image_urls: finalImageUrls,
-          status: initialStatus,
-        } as never);
+          imageUrls,
+        }),
+      });
 
-      if (insertError) {
-        throw insertError;
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || "Failed to create listing.");
       }
 
       if (vendorProfile.is_vip) {
@@ -832,8 +826,22 @@ export default function NewListingPage() {
                     </Button>
                   </div>
 
+                  <label className="mt-3 flex h-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-brand-navy/40 font-semibold text-brand-navy focus-within:ring-2 focus-within:ring-brand-gold">
+                    {uploading ? "Uploading…" : "Upload photos from your phone"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      disabled={uploading}
+                      className="sr-only"
+                      onChange={(e) => {
+                        handleFiles(e.target.files);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
                   <p className="text-xs text-gray-500 mt-1">
-                    Add direct image links. You can add up to 8 images.
+                    Up to 8 photos, 5 MB each. You can also paste image links above.
                   </p>
                 </div>
 

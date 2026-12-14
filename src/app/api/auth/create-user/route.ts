@@ -3,78 +3,60 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { recordSocialProof } from "@/lib/social-proof";
 import { processReferralReward } from "@/lib/referral-rewards";
 
+/**
+ * Finishes a brand-new signup. There may be no session yet (email
+ * confirmation), so the account is verified against auth.users and only
+ * accepted for a few minutes after it was created. Email, role and name come
+ * from that record, never from the request body.
+ */
+const SIGNUP_WINDOW_MS = 10 * 60 * 1000;
+
 export async function POST(request: Request) {
   try {
-    const { userId, email, phone, role, fullName, referralCode } = await request.json();
+    const { userId, referralCode } = await request.json();
 
-    if (!userId || !role) {
-      return NextResponse.json(
-        { error: "userId and role are required" },
-        { status: 400 }
-      );
+    if (!userId || typeof userId !== "string") {
+      return NextResponse.json({ error: "userId is required" }, { status: 400 });
     }
 
-    if (!["buyer", "vendor"].includes(role)) {
-      return NextResponse.json(
-        { error: "Role must be 'buyer' or 'vendor'" },
-        { status: 400 }
-      );
+    const admin = createAdminClient();
+    const { data } = await admin.auth.admin.getUserById(userId);
+    const user = data?.user;
+
+    if (!user || Date.now() - Date.parse(user.created_at) > SIGNUP_WINDOW_MS) {
+      return NextResponse.json({ error: "Signup could not be verified" }, { status: 403 });
     }
 
-    const adminClient = createAdminClient();
+    const role = user.user_metadata?.role === "vendor" ? "vendor" : "buyer";
+    const fullName: string | null = user.user_metadata?.full_name || null;
 
-    // Create user profile with service role (bypasses RLS)
-    const { error: insertError } = await adminClient.from("users").insert({
-      id: userId,
-      email: email || null,
-      phone: phone || null,
-      role,
-      full_name: fullName || null,
-    } as never);
+    // A database trigger normally creates the profile; this is the fallback.
+    const { error } = await admin.from("users").upsert(
+      { id: user.id, email: user.email ?? "", role, full_name: fullName } as never,
+      { onConflict: "id", ignoreDuplicates: true }
+    );
 
-    if (insertError) {
-      // If user already exists, that's okay - they're just logging in again
-      if (insertError.code === "23505") {
-        return NextResponse.json({
-          success: true,
-          message: "User already exists",
-        });
-      }
-      console.error("User creation error:", insertError);
-      return NextResponse.json(
-        { error: "Failed to create user profile" },
-        { status: 500 }
-      );
+    if (error) {
+      console.error("User creation error:", error);
+      return NextResponse.json({ error: "Failed to create user profile" }, { status: 500 });
     }
 
-    // ── Process referral reward if a code was provided ──
-    const displayName = fullName || email || "A new user";
+    const displayName = fullName || user.email?.split("@")[0] || "A new user";
 
-    if (referralCode) {
-      processReferralReward({
-        referralCode,
-        newUserId: userId,
-        newUserName: displayName,
-      });
+    if (typeof referralCode === "string" && referralCode) {
+      await processReferralReward({ referralCode, newUserId: user.id, newUserName: displayName });
     }
 
-    // Record social proof for new signups
-    recordSocialProof({
+    await recordSocialProof({
       activity_type: "signup",
       actor_name: displayName,
-      actor_role: role === "vendor" ? "vendor" : "buyer",
-      metadata: { userId },
+      actor_role: role,
+      metadata: { userId: user.id },
     });
 
-    return NextResponse.json({
-      success: true,
-      message: "User profile created",
-    });
+    return NextResponse.json({ success: true });
   } catch (err) {
     console.error("Create user error:", err);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

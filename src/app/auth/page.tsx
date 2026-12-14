@@ -8,7 +8,7 @@ import { Mail, Phone, Store, User, ArrowLeft, Lock, Eye, EyeOff } from "lucide-r
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Turnstile } from "@/components/ui/Turnstile";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, safePath } from "@/hooks/useAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +34,9 @@ function AuthForm() {
 
   const [activeReferral, setActiveReferral] = useState(referralCode);
   const [role, setRole] = useState(defaultRole);
-  const [view, setView] = useState(isAdminSetup ? "signup" : "select");
+  const [view, setView] = useState(
+    isAdminSetup ? "signup" : searchParams.get("type") === "vendor" ? "signup" : "select"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -43,7 +45,11 @@ function AuthForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showOTP, setShowOTP] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    searchParams.get("error")
+      ? "That sign-in link did not work or has expired. If you just confirmed your email, sign in below."
+      : null
+  );
   const [success, setSuccess] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
 
@@ -61,6 +67,12 @@ function AuthForm() {
       const { data: { session } } = await supabase.auth.getSession();
 
       if (session?.user) {
+        const wanted = safePath(new URLSearchParams(window.location.search).get("redirect"));
+        if (wanted) {
+          router.replace(wanted);
+          return;
+        }
+
         const { data: profile } = await supabase
           .from("users")
           .select("role")
@@ -101,11 +113,25 @@ function AuthForm() {
     }
   }, [email, view]);
 
+  const handleForgotPassword = async () => {
+    setError(null);
+    setSuccess(null);
+    if (!email.includes("@")) {
+      setError("Type your email above first, then tap Forgot password.");
+      return;
+    }
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/api/auth/callback?next=/auth/reset`,
+    });
+    if (resetError) setError(resetError.message);
+    else setSuccess("Password reset link sent. Open it on this device.");
+  };
+
   const handleGoogleLogin = async () => {
     setError(null);
     setLoading(true);
     try {
-      await signInWithGoogle();
+      await signInWithGoogle(role, activeReferral);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Google login failed");
     } finally {
@@ -155,7 +181,7 @@ function AuthForm() {
         const { error: otpError } = await supabase.auth.signInWithOtp({
           email,
           options: {
-            shouldCreateUser: false,
+            shouldCreateUser: true,
           },
         });
         if (otpError) throw otpError;
@@ -166,7 +192,12 @@ function AuthForm() {
         return;
       }
 
-      const result = await signUpWithEmail(email, password, role, activeReferral);
+      const result = await signUpWithEmail(email, password, role, activeReferral, fullName.trim());
+      if (result.needsEmailConfirmation) {
+        setSuccess(`Check ${email} for a confirmation link, then come back and sign in.`);
+        setView("login");
+        return;
+      }
       if (result.isAdminSetup) {
         setSuccess("Admin account setup initiated...");
       }
@@ -241,11 +272,11 @@ function AuthForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-navy/5 via-white to-brand-gold/5 p-4">
+    <div className="min-h-screen flex items-center justify-center border-t-4 border-brand-gold bg-surface-secondary p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block">
-            <span className="text-2xl font-bold text-brand-navy">
+            <span className="font-display text-2xl font-extrabold text-brand-ink">
               DBMart <span className="text-brand-gold">NG</span>
             </span>
           </Link>
@@ -540,10 +571,13 @@ function AuthForm() {
                 >
                   {loading ? "Please wait..." : (detectedAdmin && detectedAdmin.claimed ? "Admin Login" : "Sign In")}
                 </Button>
+                <button type="button" onClick={handleForgotPassword} className="w-full text-sm text-brand-navy underline underline-offset-4">
+                  Forgot password?
+                </button>
               </form>
             )}
 
-            {role === "vendor" && view === "login" && !showOTP && (
+            {process.env.NEXT_PUBLIC_REQUIRE_PHONE_VERIFICATION === "true" && role === "vendor" && view === "login" && !showOTP && (
               <>
                 <div className="relative flex items-center my-4">
                   <div className="flex-1 border-t border-gray-200"></div>

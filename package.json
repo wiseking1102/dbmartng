@@ -13,6 +13,8 @@
     "db:types": "supabase gen types typescript --linked > src/types/database.ts"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/unbounded": "^5.3.1",
     "@google/generative-ai": "^0.24.0",
     "@gsap/react": "^2.0.0",
     "@hookform/resolvers": "^5.0.0",

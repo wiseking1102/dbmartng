@@ -5,7 +5,11 @@ import { cookies } from "next/headers";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/dashboard";
+  const rawNext = searchParams.get("next");
+  const next =
+    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/\\")
+      ? rawNext
+      : null;
 
   if (!code) {
     return NextResponse.redirect(`${origin}/auth?error=no_code`);
@@ -83,6 +87,33 @@ export async function GET(request: Request) {
     } catch (err) {
       console.error("Admin client error in callback:", err);
     }
+  }
+
+  // Password reset and deep links go straight to their destination.
+  if (next) {
+    return NextResponse.redirect(`${origin}${next}`);
+  }
+
+  // The database trigger creates every Google account as a buyer. Honour the
+  // "vendor" choice for an account created moments ago.
+  const isNewAccount = Date.now() - Date.parse(user.created_at) < 10 * 60 * 1000;
+
+  if (userRole === "buyer" && isNewAccount && searchParams.get("type") === "vendor") {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    const { error: upgradeError } = await createAdminClient()
+      .from("users")
+      .update({ role: "vendor" } as never)
+      .eq("id", user.id);
+    if (!upgradeError) userRole = "vendor";
+  }
+
+  if (userRole === "vendor") {
+    const { data: store } = await supabase
+      .from("vendor_profiles")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!store) return NextResponse.redirect(`${origin}/onboarding`);
   }
 
   // Redirect based on role from users table
