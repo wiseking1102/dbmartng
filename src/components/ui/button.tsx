@@ -17,10 +17,10 @@ const variants = {
 };
 
 const sizes = {
-  sm: "h-9 px-3 text-sm rounded-lg",
-  md: "h-11 px-5 text-base rounded-xl",
-  lg: "h-13 px-8 text-lg rounded-xl",
-  xl: "h-15 px-10 text-lg rounded-2xl",
+  sm: "h-9 px-3 text-sm rounded-full",
+  md: "h-11 px-5 text-base rounded-full",
+  lg: "h-13 px-8 text-lg rounded-full",
+  xl: "h-15 px-10 text-lg rounded-full",
 };
 
 type ButtonVariant = keyof typeof variants;

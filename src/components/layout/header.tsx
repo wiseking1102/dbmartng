@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -10,10 +11,19 @@ import { Button } from "@/components/ui/button";
 import { Menu, X, User, LogOut } from "lucide-react";
 
 export function Header() {
-  // Always solid: most pages are light, where a transparent header is unreadable.
-  const isScrolled = true;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, role, loading, signOut } = useAuth();
+
+  // Clear over the homepage video, solid everywhere else and once scrolled.
+  const pathname = usePathname();
+  const [atTop, setAtTop] = useState(true);
+  useEffect(() => {
+    const onScroll = () => setAtTop(window.scrollY < 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const isScrolled = pathname !== "/" || !atTop || isMobileMenuOpen;
 
   const navLinks = [
     { href: "/browse", label: "Browse" },
@@ -39,7 +49,6 @@ export function Header() {
           ? "bg-white border-b border-slate-200"
           : "bg-transparent"
       )}
-      style={isScrolled ? { backgroundImage: 'radial-gradient(ellipse at 20% 50%, rgba(201, 176, 55, 0.03) 0%, transparent 50%)' } : {}}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
@@ -50,7 +59,7 @@ export function Header() {
               alt="DBMartNG"
               width={40}
               height={40}
-              className="h-9 w-9"
+              className={isScrolled ? "h-9 w-9" : "h-9 w-9 brightness-0 invert"}
               priority
             />
             <span className="text-lg font-bold font-display">
@@ -86,7 +95,7 @@ export function Header() {
 
                 {/* Dashboard Link */}
                 <Link href={dashboardHref}>
-                  <Button variant="ghost" size="sm">
+                  <Button variant="ghost" size="sm" className={isScrolled ? "" : "text-white hover:bg-white/10"}>
                     <User className="h-5 w-5" />
                     <span className="hidden sm:inline">
                       {role === "admin" || role === "sub_admin"
@@ -113,7 +122,7 @@ export function Header() {
                   <Button
                     variant={isScrolled ? "primary" : "outline"}
                     size="sm"
-                    className={!isScrolled ? "border-white/30 text-white hover:bg-white/10" : ""}
+                    className={!isScrolled ? "border-white/60 text-white hover:bg-white hover:text-brand-ink" : ""}
                   >
                     Sign In
                   </Button>
