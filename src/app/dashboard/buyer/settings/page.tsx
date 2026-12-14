@@ -50,12 +50,15 @@ export default function BuyerSettingsPage() {
     if (!user) return;
     setSaving(true);
     try {
-      const { error: updateError } = await (supabase
-        .from("users")
-        .update({ full_name: fullName.trim() } as never)
-        .eq("id", user.id) as never);
-
-      if (updateError) throw updateError;
+      const response = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullName }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || "Failed to update settings");
+      }
 
       toast.success("Account settings updated successfully!");
     } catch (err: any) {

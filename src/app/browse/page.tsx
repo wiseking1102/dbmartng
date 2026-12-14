@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import Image from "@/components/ui/SafeImage";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Search, SlidersHorizontal, MapPin, Star, ChevronLeft, ChevronRight, Store } from "lucide-react";

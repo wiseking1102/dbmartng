@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import Image from "@/components/ui/SafeImage";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
@@ -728,6 +728,27 @@ export default async function VendorProfilePage({
             </div>
           </StaggerEntrance>
         </main>
+
+        {/* Phones: keep contact one tap away while browsing the store */}
+        {(vendor.whatsapp_number || vendor.phone) && (
+          <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 border-t border-slate-200 bg-white p-3 pr-24 sm:hidden">
+            {vendor.whatsapp_number && (
+              <a
+                href={whatsappDeepLink(vendor.whatsapp_number, `Hi ${vendor.business_name}, I found you on DBMartNG.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-12 flex-1 items-center justify-center rounded-xl bg-brand-gold font-bold text-brand-ink"
+              >
+                WhatsApp
+              </a>
+            )}
+            {vendor.phone && (
+              <a href={`tel:${vendor.phone}`} className="flex h-12 flex-1 items-center justify-center rounded-xl bg-brand-navy font-bold text-white">
+                Call
+              </a>
+            )}
+          </div>
+        )}
 
         <Footer />
       </VendorProfileAnimations>

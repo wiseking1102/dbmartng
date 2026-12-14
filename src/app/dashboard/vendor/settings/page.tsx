@@ -84,11 +84,6 @@ export default function VendorSettingsPage() {
 
     setSaving(true);
     try {
-      const slug = businessName
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)+/g, "");
-
       const updateData = {
         business_name: businessName.trim(),
         description: description.trim(),
@@ -100,15 +95,17 @@ export default function VendorSettingsPage() {
         state: stateName.trim(),
         logo_url: logoUrl.trim() || null,
         cover_image_url: coverImageUrl.trim() || null,
-        updated_at: new Date().toISOString(),
       };
 
-      const { error: updateError } = await (supabase
-        .from("vendor_profiles")
-        .update(updateData as never)
-        .eq("user_id", user.id) as never);
-
-      if (updateError) throw updateError;
+      const response = await fetch("/api/vendor/create-profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updateData),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || "Failed to update profile");
+      }
 
       toast.success("Profile updated successfully!");
     } catch (err: any) {
