@@ -8,7 +8,7 @@ import { matchVendorAgainstSavedSearches } from "@/lib/search-matcher";
 export async function GET(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "vendors.view");
 
     if (!admin) {
       return NextResponse.json(
@@ -25,13 +25,13 @@ export async function GET(request: Request) {
       .from("vendor_profiles")
       .select(`
         *,
-        users!inner(id, email, phone, full_name, avatar_url, created_at),
+        users!vendor_profiles_user_id_fkey(id, email, phone, full_name, avatar_url, created_at),
         categories(name, slug, type)
       `)
       .order("created_at", { ascending: false });
 
     if (status === "pending") {
-      query = query.eq("is_verified", false).eq("subscription_status", "trial");
+      query = query.eq("is_verified", false).neq("subscription_status", "suspended");
     } else if (status === "verified") {
       query = query.eq("is_verified", true);
     }
@@ -60,7 +60,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "vendors.approve");
 
     if (!admin) {
       return NextResponse.json(
@@ -68,7 +68,8 @@ export async function PATCH(request: Request) {
         { status: 401 }
       );
     }
-    const body = await request.json();
+    const raw = await request.json();
+    const body = { ...raw, adminUserId: admin.id, createdBy: admin.id, invitedBy: admin.id };
     const { vendorId, action, adminUserId, reason } = body;
     // action: "approve" | "reject"
     // reason: optional rejection reason
@@ -101,6 +102,13 @@ export async function PATCH(request: Request) {
         .select()
         .single();
 
+      // A previously rejected vendor gets their trial back on approval.
+      await adminClient
+        .from("vendor_profiles")
+        .update({ subscription_status: "trial" } as never)
+        .eq("id", vendorId)
+        .eq("subscription_status", "suspended");
+
       if (error) {
         console.error("Vendor approval error:", error);
         return NextResponse.json(
@@ -116,6 +124,16 @@ export async function PATCH(request: Request) {
         target_id: vendorId,
         new_value: { is_verified: true, verified_badge_granted_at: new Date().toISOString() },
       } as never);
+
+      const owner = (data as unknown as { user_id?: string } | null)?.user_id;
+      if (owner) {
+        await adminClient.from("notifications").insert({
+          user_id: owner,
+          type: "vendor_approved",
+          title: "Your business is approved",
+          body: "Your store is now verified and visible to buyers on DBMartNG.",
+        } as never);
+      }
 
       // Record social proof for approval
       if (data) {
@@ -159,6 +177,7 @@ export async function PATCH(request: Request) {
         .from("vendor_profiles")
         .update({
           is_verified: false,
+          subscription_status: "suspended",
         } as never)
         .eq("id", vendorId)
         .select()
@@ -180,6 +199,16 @@ export async function PATCH(request: Request) {
         old_value: { is_verified: oldProfile?.is_verified ?? false },
         new_value: { is_verified: false, reason: reason || null },
       } as never);
+
+      const rejected = (data as unknown as { user_id?: string } | null)?.user_id;
+      if (rejected) {
+        await adminClient.from("notifications").insert({
+          user_id: rejected,
+          type: "vendor_rejected",
+          title: "Your application was not approved",
+          body: reason || "Please contact support for details.",
+        } as never);
+      }
 
       return NextResponse.json({
         success: true,

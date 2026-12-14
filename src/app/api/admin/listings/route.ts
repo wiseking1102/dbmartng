@@ -7,7 +7,7 @@ import { matchListingAgainstSavedSearches } from "@/lib/search-matcher";
 export async function GET(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "listings.view");
 
     if (!admin) {
       return NextResponse.json(
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "listings.approve");
 
     if (!admin) {
       return NextResponse.json(
@@ -72,7 +72,8 @@ export async function PATCH(request: Request) {
         { status: 401 }
       );
     }
-    const body = await request.json();
+    const raw = await request.json();
+    const body = { ...raw, adminUserId: admin.id, createdBy: admin.id, invitedBy: admin.id };
     const { listingId, action, adminUserId, reason } = body;
     // action: "approve" | "reject" | "flag" | "clear_flag"
     // reason: optional reason for rejection or flagging

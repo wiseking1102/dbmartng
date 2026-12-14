@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { authenticateAdmin } from "@/lib/auth/admin-auth";
 
 // GET /api/admin/jobs?status=pending — Fetch job applications
 export async function GET(request: Request) {
@@ -8,20 +8,11 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
 
-    const supabase = await createServerSupabaseClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const adminClient = createAdminClient();
-    const { data: profile } = await (adminClient
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single() as never) as unknown as { data: { role: string } | null };
-
-    if (profile?.role !== "admin") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const admin = await authenticateAdmin(request);
+    if (admin?.role !== "admin") {
+      return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
     }
+    const adminClient = createAdminClient();
 
     let query = adminClient
       .from("job_applications")
@@ -47,9 +38,9 @@ export async function GET(request: Request) {
 // PATCH /api/admin/jobs — Update application status
 export async function PATCH(request: Request) {
   try {
-    const { applicationId, action, adminUserId } = await request.json();
-    if (!applicationId || !action || !adminUserId) {
-      return NextResponse.json({ error: "applicationId, action, and adminUserId required" }, { status: 400 });
+    const { applicationId, action } = await request.json();
+    if (!applicationId || !action) {
+      return NextResponse.json({ error: "applicationId and action required" }, { status: 400 });
     }
 
     const validActions = ["reviewed", "invited", "rejected"];
@@ -57,26 +48,17 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: `action must be one of: ${validActions.join(", ")}` }, { status: 400 });
     }
 
-    const supabase = await createServerSupabaseClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    const adminClient = createAdminClient();
-    const { data: profile } = await (adminClient
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single() as never) as unknown as { data: { role: string } | null };
-
-    if (profile?.role !== "admin") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const admin = await authenticateAdmin(request);
+    if (admin?.role !== "admin") {
+      return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
     }
+    const adminClient = createAdminClient();
 
     const { error } = await adminClient
       .from("job_applications")
       .update({
         status: action,
-        reviewed_by: adminUserId,
+        reviewed_by: admin.id,
       } as never)
       .eq("id", applicationId);
 

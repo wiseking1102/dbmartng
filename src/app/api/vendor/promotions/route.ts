@@ -144,10 +144,7 @@ export async function GET(request: Request) {
 
       return {
         id: ad.id,
-        type: ["featured", "sponsored", "banner"].includes(ad.target_type)
-          ? ad.target_type
-          : "featured",
-        status,
+        type: ({ listing: "featured", account: "sponsored", bundle: "banner" } as Record<string, string>)[ad.target_type] ?? "featured",
         start_date: ad.starts_at || ad.created_at,
         end_date: ad.ends_at,
         /* Impressions/clicks come from platform analytics when an
@@ -293,7 +290,7 @@ export async function POST(request: Request) {
       .from("ad_requests")
       .insert({
         vendor_id: vendor.id,
-        target_type: promoType,
+        target_type: ({ featured: "listing", sponsored: "account", banner: "bundle" } as Record<string, string>)[promoType],
         target_ids: targetIds,
         status: "pending",
         duration_days: durationDays,

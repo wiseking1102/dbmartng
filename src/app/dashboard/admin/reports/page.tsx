@@ -79,7 +79,7 @@ export default function AdminReportsPage() {
       if (result.success) {
         setComplaints(result.data);
       } else {
-        toast.error("Failed to load complaints");
+        toast.error(result.error || "Failed to load complaints");
       }
     } catch {
       toast.error("Failed to load complaints");

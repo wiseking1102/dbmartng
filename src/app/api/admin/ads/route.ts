@@ -9,7 +9,7 @@ import { authenticateAdmin } from "@/lib/auth/admin-auth";
 export async function GET(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "ads.view");
 
     if (!admin) {
       return NextResponse.json(
@@ -80,7 +80,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "ads.approve");
 
     if (!admin) {
       return NextResponse.json(
@@ -88,7 +88,8 @@ export async function PATCH(request: Request) {
         { status: 401 }
       );
     }
-    const body = await request.json();
+    const raw = await request.json();
+    const body = { ...raw, adminUserId: admin.id, createdBy: admin.id, invitedBy: admin.id };
     const { adRequestId, action, adminUserId, reason } = body;
     // action: "approve" | "reject"
     // reason: optional rejection reason
@@ -169,7 +170,7 @@ export async function PATCH(request: Request) {
       }
 
       // If promoting specific listings, mark them as promoted
-      if (adReq.target_type === "listing" && adReq.target_ids.length > 0) {
+      if ((adReq.target_type === "listing" || adReq.target_type === "bundle") && adReq.target_ids.length > 0) {
         await adminClient
           .from("listings")
           .update({
@@ -249,7 +250,7 @@ export async function PATCH(request: Request) {
 export async function POST(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "ads.approve");
 
     if (!admin) {
       return NextResponse.json(
@@ -267,7 +268,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const raw = await request.json();
+    const body = { ...raw, adminUserId: admin.id, createdBy: admin.id, invitedBy: admin.id };
     const { title, bannerUrl, destinationUrl, createdBy, startsAt, endsAt, isActive } = body;
 
     if (!title || !destinationUrl || !createdBy) {
@@ -327,7 +329,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "ads.approve");
 
     if (!admin) {
       return NextResponse.json(
@@ -345,7 +347,8 @@ export async function PUT(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const raw = await request.json();
+    const body = { ...raw, adminUserId: admin.id, createdBy: admin.id, invitedBy: admin.id };
     const { adId, title, bannerUrl, destinationUrl, startsAt, endsAt, isActive, adminUserId } = body;
 
     if (!adId || !adminUserId) {
@@ -423,7 +426,7 @@ export async function PUT(request: Request) {
 export async function DELETE(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "ads.approve");
 
     if (!admin) {
       return NextResponse.json(

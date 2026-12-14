@@ -6,7 +6,7 @@ import { authenticateAdmin } from "@/lib/auth/admin-auth";
 export async function GET(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "reports.view");
 
     if (!admin) {
       return NextResponse.json(
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "reports.resolve");
 
     if (!admin) {
       return NextResponse.json(
@@ -82,7 +82,8 @@ export async function PATCH(request: Request) {
         { status: 401 }
       );
     }
-    const body = await request.json();
+    const raw = await request.json();
+    const body = { ...raw, adminUserId: admin.id, createdBy: admin.id, invitedBy: admin.id };
     const { complaintId, action, adminUserId, reason } = body;
     // action: "investigate" | "resolve" | "dismiss"
     // reason: optional reason for dismiss

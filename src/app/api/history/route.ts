@@ -240,13 +240,8 @@ export async function POST(request: Request) {
         },
       } as unknown as never);
 
-    if (insertError) {
-      console.error("History recording failed:", insertError);
-      return NextResponse.json(
-        { error: "Failed to record view" },
-        { status: 500 }
-      );
-    }
+    // View history is best-effort; it must never break the page being viewed.
+    if (insertError) console.error("History recording failed:", insertError);
 
     return NextResponse.json({ success: true });
   } catch (error) {

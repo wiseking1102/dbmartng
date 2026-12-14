@@ -64,7 +64,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const raw = await request.json();
+    const body = { ...raw, adminUserId: caller.id, createdBy: caller.id, invitedBy: caller.id };
     const { email, invitedBy, permissions } = body;
     // email: email of the user to promote to sub-admin (must exist in users table)
     // invitedBy: admin user id
@@ -280,7 +281,8 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const body = await request.json();
+    const raw = await request.json();
+    const body = { ...raw, adminUserId: caller.id, createdBy: caller.id, invitedBy: caller.id };
     const { subAdminId, action, adminUserId, permissions } = body;
     // action: "activate" | "revoke" | "update_permissions"
     // permissions: array of permission keys (for update_permissions action)
@@ -297,7 +299,7 @@ export async function PATCH(request: Request) {
     // Fetch current sub-admin for audit logging
     const { data: existing } = await adminClient
       .from("sub_admins")
-      .select("*, users!inner(id, email, role)")
+      .select("*, users!sub_admins_user_id_fkey(id, email, role)")
       .eq("id", subAdminId)
       .single();
 

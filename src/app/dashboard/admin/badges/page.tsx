@@ -66,7 +66,7 @@ export default function AdminBadgesPage() {
       if (result.success) {
         setVendors(result.data);
       } else {
-        toast.error("Failed to load vendors");
+        toast.error(result.error || "Failed to load vendors");
       }
     } catch {
       toast.error("Failed to load vendors");

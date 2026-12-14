@@ -153,13 +153,13 @@ export async function POST(request: Request) {
       // message blasting to random user IDs.
       const { data: historyData } = await adminClient
         .from("messages")
-        .select("id")
+        .select("id, vendor_id")
         .or(
           `and(sender_id.eq.${user.id},receiver_id.eq.${otherUserId}),and(sender_id.eq.${otherUserId},receiver_id.eq.${user.id})`
         )
         .limit(1);
 
-      const history = (historyData as unknown as { id: string }[] | null) || [];
+      const history = (historyData as unknown as { id: string; vendor_id: string }[] | null) || [];
 
       if (history.length === 0) {
         return NextResponse.json(
@@ -171,6 +171,7 @@ export async function POST(request: Request) {
       const { error: insertError } = await adminClient.from("messages").insert({
         sender_id: user.id,
         receiver_id: otherUserId,
+        vendor_id: history[0].vendor_id,
         subject: null,
         body: content,
         is_read: false,

@@ -122,7 +122,7 @@ export default function AdminAdsPage() {
         const res = await fetch("/api/admin/ads?tab=company");
         const result = await res.json();
         if (result.success) setCompanyAds(result.data);
-        else toast.error("Failed to load company ads");
+        else toast.error(result.error || "Failed to load company ads");
       }
     } catch {
       toast.error("Failed to load data");

@@ -172,7 +172,7 @@ export default function AdminSettingsPage() {
           if ((psKeys as PaystackKeys).public_key) setPaystackStatus("valid");
         }
       } else {
-        toast.error("Failed to load settings");
+        toast.error(data.error || "Failed to load settings");
       }
     } catch {
       toast.error("Failed to load settings");
