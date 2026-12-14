@@ -63,7 +63,7 @@ export default function AdminJobsPage() {
       if (result.success) {
         setApplications(result.data);
       } else {
-        toast.error("Failed to load applications");
+        toast.error(result.error || "Failed to load applications");
       }
     } catch {
       toast.error("Failed to load applications");

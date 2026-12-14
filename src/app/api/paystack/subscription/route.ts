@@ -528,58 +528,7 @@ export async function POST(request: Request) {
       );
     }
 
-    /*
-     * IMPORTANT:
-     *
-     * Initializing a Paystack transaction does NOT
-     * mean payment succeeded.
-     *
-     * Keep the local subscription pending until a
-     * server-side verification/webhook confirms
-     * successful payment.
-     */
-    const { error: subscriptionError } =
-      await adminClient
-        .from("subscriptions")
-        .upsert(
-          {
-            vendor_id:
-              vendorProfile.id,
-            user_id: userId,
-            paystack_customer_code:
-              customerCode,
-            paystack_subscription_code:
-              null,
-            paystack_plan_code:
-              resolvedPlanCode,
-            tier: "pro",
-            status: "pending",
-            price_paid: amountNgn,
-            currency: "NGN",
-            current_period_start:
-              null,
-            current_period_end:
-              null,
-          },
-          {
-            onConflict: "user_id",
-          }
-        );
-
-    if (subscriptionError) {
-      console.error(
-        "Failed to create pending subscription record:",
-        subscriptionError
-      );
-
-      return NextResponse.json(
-        {
-          error:
-            "Payment was initialized, but we could not prepare your subscription record. Please contact support before paying.",
-        },
-        { status: 500 }
-      );
-    }
+    // No row is written here: the verified webhook activates Pro and creates it.
 
     return NextResponse.json({
       success: true,

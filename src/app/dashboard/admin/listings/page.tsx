@@ -75,7 +75,7 @@ export default function AdminListingsPage() {
       if (result.success) {
         setListings(result.data);
       } else {
-        toast.error("Failed to load listings");
+        toast.error(result.error || "Failed to load listings");
       }
     } catch {
       toast.error("Failed to load listings");

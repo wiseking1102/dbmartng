@@ -1,27 +1,15 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { authenticateAdmin } from "@/lib/auth/admin-auth";
 
 // GET /api/admin/settings — Fetch all platform settings
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    // Verify admin role
-    const supabase = await createServerSupabaseClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const admin = await authenticateAdmin(request);
+    if (admin?.role !== "admin") {
+      return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
     }
-
     const adminClient = createAdminClient();
-    const { data: requester } = await (adminClient
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single() as never) as unknown as { data: { role: string } | null };
-
-    if (requester?.role !== "admin") {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
 
     const { data, error } = await adminClient
       .from("platform_settings")
@@ -60,31 +48,22 @@ export async function GET() {
 // PATCH /api/admin/settings — Update a setting
 export async function PATCH(request: Request) {
   try {
+    const admin = await authenticateAdmin(request);
+    if (admin?.role !== "admin") {
+      return NextResponse.json({ error: "Only full admins can change platform settings" }, { status: 403 });
+    }
     const body = await request.json();
-    const { key, value, adminUserId } = body;
+    const { key, value } = body;
+    const adminUserId = admin.id;
 
-    if (!key || value === undefined || !adminUserId) {
+    if (!key || value === undefined) {
       return NextResponse.json(
-        { error: "key, value, and adminUserId are required" },
+        { error: "key and value are required" },
         { status: 400 }
       );
     }
 
     const adminClient = createAdminClient();
-
-    // Verify requester is a superior admin
-    const { data: requester } = await (adminClient
-      .from("users")
-      .select("role")
-      .eq("id", adminUserId)
-      .single() as never) as unknown as { data: { role: string } | null };
-
-    if (requester?.role !== "admin") {
-      return NextResponse.json(
-        { error: "Only superior admins can change platform settings" },
-        { status: 403 }
-      );
-    }
 
     // Get current value for audit
     const { data: current } = await (adminClient

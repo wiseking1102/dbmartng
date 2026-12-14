@@ -92,7 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      */
     const categoriesPromise = supabase
       .from("categories")
-      .select("slug, updated_at")
+      .select("slug, created_at")
       .not("slug", "is", null);
 
     /*
@@ -139,8 +139,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           url: `${BASE_URL}/categories/${encodeURIComponent(
             String(category.slug)
           )}`,
-          ...(category.updated_at
-            ? { lastModified: new Date(category.updated_at) }
+          ...(category.created_at
+            ? { lastModified: new Date(category.created_at) }
             : {}),
           changeFrequency: "weekly" as const,
           priority: 0.8,

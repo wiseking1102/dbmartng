@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "@/components/ui/SafeImage";
-import { Search, MapPin, Star } from "lucide-react";
+import { MapPin, Star, ArrowUpRight, BadgeCheck, MessageCircle, Store } from "lucide-react";
+import HeroSection from "@/components/home/HeroSection";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -20,9 +21,6 @@ type Vendor = {
 
 export const revalidate = 300;
 
-const gold =
-  "inline-flex h-12 items-center justify-center rounded-xl bg-brand-gold px-6 font-bold text-brand-ink hover:bg-brand-gold-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold";
-
 export default async function HomePage() {
   const supabase = await createServerSupabaseClient();
 
@@ -32,8 +30,7 @@ export default async function HomePage() {
       .select("id, name, slug, icon")
       .eq("is_active", true)
       .order("sort_order")
-      .order("name")
-      .limit(12),
+      .order("name"),
     supabase
       .from("vendor_profiles")
       .select("id, slug, business_name, cover_image_url, logo_url, is_sponsored, city, state, categories ( name )")
@@ -60,65 +57,23 @@ export default async function HomePage() {
     <>
       <Header />
       <main className="bg-surface-secondary">
-        <section className="relative overflow-hidden bg-brand-ink text-white">
-          {/* The trolley from the logo, drawn large */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 640 520"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="pointer-events-none absolute -right-24 bottom-0 w-[34rem] text-brand-gold/25 sm:w-[44rem] lg:right-0"
-          >
-            <path d="M20 40h80l110 300h300l90-220H130" />
-            <path d="M200 175h70c90 0 90 120 0 120h-30z M370 175h90c45 0 45 58 0 60 55 0 55 60 0 60h-55z" />
-            <circle cx="250" cy="420" r="38" />
-            <circle cx="470" cy="420" r="38" />
-          </svg>
-
-          <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-32 sm:px-6 sm:pb-24 sm:pt-40">
-            <h1 className="max-w-3xl font-display text-4xl font-extrabold leading-[1.1] sm:text-6xl">
-              Find who sells it near you
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-slate-300">
-              Search Nigerian shops and service providers, then call or WhatsApp them directly.
-            </p>
-            <form action="/browse" className="mt-8 flex max-w-xl gap-2 rounded-2xl bg-white p-2">
-              <label htmlFor="q" className="sr-only">Search products, services or businesses</label>
-              <input
-                id="q"
-                name="q"
-                placeholder="Wig, plumber, jollof rice"
-                className="min-w-0 flex-1 rounded-lg px-3 text-brand-ink outline-none focus-visible:ring-2 focus-visible:ring-brand-gold"
-              />
-              <button className={gold}>
-                <Search className="h-5 w-5 sm:mr-2" />
-                <span className="sr-only sm:not-sr-only">Search</span>
-              </button>
-            </form>
-            <Link href="/auth?type=vendor" className="mt-6 inline-block text-brand-gold underline underline-offset-4">
-              Selling something? List your business free
-            </Link>
-          </div>
-        </section>
+        <HeroSection categories={categories.map(({ name, slug }) => ({ name, slug }))} />
 
         {categories.length > 0 && (
-          <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-            <div className="mb-5 flex items-baseline justify-between gap-4">
-              <h2 className="font-display text-2xl font-bold text-brand-ink">Categories</h2>
-              <Link href="/categories" className="shrink-0 text-sm font-semibold text-brand-navy underline">See all</Link>
+          <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+            <div className="mb-8 flex items-end justify-between gap-4">
+              <h2 className="section-title">Shop by category</h2>
+              <Link href="/categories" className="shrink-0 font-semibold text-brand-navy underline underline-offset-4">All {categories.length}</Link>
             </div>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {categories.map((c) => (
+              {categories.slice(0, 12).map((c) => (
                 <li key={c.id}>
-                  <Link
-                    href={`/browse?category=${c.slug}`}
-                    className="glass flex h-full items-center gap-3 rounded-xl p-4 font-semibold text-brand-ink hover:!border-brand-gold"
-                  >
-                    <span aria-hidden="true" className="text-2xl">{c.icon || "🏷️"}</span>
-                    <span className="text-sm leading-tight">{c.name}</span>
+                  <Link href={`/browse?category=${c.slug}`} className="tile group flex h-36 flex-col justify-between p-4 sm:h-40 sm:p-5">
+                    <span className="flex items-start justify-between">
+                      <span aria-hidden="true" className="text-3xl">{c.icon || "🏷️"}</span>
+                      <ArrowUpRight className="h-5 w-5 text-slate-400 transition group-hover:text-brand-ink" />
+                    </span>
+                    <span className="font-display text-base font-bold leading-tight text-brand-ink sm:text-lg">{c.name}</span>
                   </Link>
                 </li>
               ))}
@@ -126,14 +81,14 @@ export default async function HomePage() {
           </section>
         )}
 
-        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-          <h2 className="mb-5 font-display text-2xl font-bold text-brand-ink">New on DBMartNG</h2>
+        <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
+          <h2 className="section-title mb-8">New on DBMartNG</h2>
           {vendors.length === 0 ? (
-            <div className="rounded-2xl border-2 border-dashed border-brand-gold bg-white p-8">
-              <p className="max-w-md text-lg text-brand-ink">
-                The first stores are still being set up. Open yours now and be the first one buyers see.
+            <div className="rounded-3xl border border-slate-200 bg-white p-8 sm:p-12">
+              <p className="max-w-lg font-display text-2xl font-bold text-brand-ink">
+                The first stores are being verified. Open yours and be the first one buyers see.
               </p>
-              <Link href="/auth?type=vendor" className={`${gold} mt-5`}>Open your store</Link>
+              <Link href="/auth?type=vendor" className="btn-gold mt-6 h-12 px-7">Open your store</Link>
             </div>
           ) : (
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -142,19 +97,19 @@ export default async function HomePage() {
                 const rating = ratingFor(v.id);
                 return (
                   <li key={v.id}>
-                    <Link href={`/vendors/${v.slug}`} className="glass block h-full overflow-hidden rounded-2xl hover:!border-brand-gold">
+                    <Link href={`/vendors/${v.slug}`} className="tile group block h-full overflow-hidden">
                       {/* Signboard: the business name is the artwork until a photo exists */}
-                      <div className="relative flex h-44 items-center justify-center border-b-4 border-brand-gold bg-brand-navy p-4">
+                      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-brand-navy p-6">
                         {image ? (
-                          <Image src={image} alt="" fill className="object-cover" sizes="(max-width: 640px) 100vw, 33vw" />
+                          <Image src={image} alt="" fill className="object-cover transition duration-500 group-hover:scale-105" sizes="(max-width: 640px) 100vw, 33vw" />
                         ) : (
-                          <span className="text-center font-display text-2xl font-bold text-white">{v.business_name}</span>
+                          <span className="text-center font-display text-3xl font-extrabold text-white">{v.business_name}</span>
                         )}
                       </div>
-                      <div className="p-4">
-                        <h3 className="text-lg font-bold text-brand-ink">{v.business_name}</h3>
-                        <p className="text-sm text-slate-600">{v.categories?.name ?? "Business"}</p>
-                        <p className="mt-2 flex items-center gap-3 text-sm text-slate-600">
+                      <div className="p-5">
+                        <h3 className="font-display text-xl font-bold text-brand-ink">{v.business_name}</h3>
+                        <p className="text-slate-600">{v.categories?.name ?? "Business"}</p>
+                        <p className="mt-3 flex items-center gap-4 text-sm text-slate-600">
                           <span className="flex items-center gap-1">
                             <MapPin className="h-4 w-4" />
                             {[v.city, v.state].filter(Boolean).join(", ") || "Nigeria"}
@@ -173,6 +128,28 @@ export default async function HomePage() {
               })}
             </ul>
           )}
+        </section>
+
+        <section className="bg-brand-ink text-white">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+            <h2 className="max-w-2xl font-display text-3xl font-extrabold leading-tight sm:text-5xl">
+              Sell to people already looking for you
+            </h2>
+            <ol className="mt-12 grid gap-10 sm:grid-cols-3">
+              {[
+                { icon: Store, title: "Create your store", text: "Add your business name, location, photos and WhatsApp number." },
+                { icon: BadgeCheck, title: "Get verified", text: "We review your details, then your store goes live with a verified badge." },
+                { icon: MessageCircle, title: "Get calls and messages", text: "Buyers contact you directly and pay you the way you already accept." },
+              ].map((step, i) => (
+                <li key={step.title} className="border-t border-white/20 pt-6">
+                  <step.icon className="h-8 w-8 text-brand-gold" />
+                  <h3 className="mt-4 font-display text-xl font-bold">{i + 1}. {step.title}</h3>
+                  <p className="mt-2 text-slate-300">{step.text}</p>
+                </li>
+              ))}
+            </ol>
+            <Link href="/auth?type=vendor" className="btn-gold mt-12 h-12 px-7">List your business</Link>
+          </div>
         </section>
       </main>
       <Footer />

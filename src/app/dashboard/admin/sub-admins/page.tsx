@@ -82,7 +82,7 @@ export default function AdminSubAdminsPage() {
       if (result.success) {
         setSubAdmins(result.data);
       } else {
-        toast.error("Failed to load sub-admins");
+        toast.error(result.error || "Failed to load sub-admins");
       }
     } catch {
       toast.error("Failed to load sub-admins");

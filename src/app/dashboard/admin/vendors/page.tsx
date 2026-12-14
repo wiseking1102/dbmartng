@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import SafeImage from "@/components/ui/SafeImage";
 import StaggerEntrance from "@/components/animations/StaggerEntrance";
 import {
   Store,
@@ -56,6 +57,8 @@ interface VendorProfile {
   subscription_status: string;
   trial_decision: string | null;
   created_at: string;
+  logo_url: string | null;
+  cover_image_url: string | null;
   users: VendorUser;
   categories: Category | null;
 }
@@ -70,6 +73,7 @@ export default function AdminVendorsPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showRejectModal, setShowRejectModal] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const fetchVendors = useCallback(async () => {
     if (!user) return;
@@ -80,7 +84,7 @@ export default function AdminVendorsPage() {
       if (result.success) {
         setVendors(result.data);
       } else {
-        toast.error("Failed to load vendors");
+        toast.error(result.error || "Failed to load vendors");
       }
     } catch {
       toast.error("Failed to load vendors");
@@ -305,11 +309,47 @@ export default function AdminVendorsPage() {
                           </div>
                         )}
                         {vendor.description && (
-                          <p className="text-gray-500 col-span-full mt-1 line-clamp-2">
+                          <p className={`text-gray-500 col-span-full mt-1 ${openId === vendor.id ? "whitespace-pre-line" : "line-clamp-2"}`}>
                             {vendor.description}
                           </p>
                         )}
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(openId === vendor.id ? null : vendor.id)}
+                        aria-expanded={openId === vendor.id}
+                        className="mt-3 text-sm font-semibold text-brand-navy underline underline-offset-4"
+                      >
+                        {openId === vendor.id ? "Hide application" : "View full application"}
+                      </button>
+
+                      {openId === vendor.id && (
+                        <dl className="mt-3 grid gap-x-6 gap-y-3 border-t border-gray-100 pt-3 text-sm sm:grid-cols-2">
+                          {[
+                            ["Applied", new Date(vendor.created_at).toLocaleString("en-NG")],
+                            ["Store address", vendor.address],
+                            ["WhatsApp", vendor.whatsapp_number],
+                            ["Business email", vendor.email],
+                            ["Website", vendor.website],
+                            ["Plan choice", vendor.trial_decision],
+                          ].map(([label, value]) => (
+                            <div key={label as string}>
+                              <dt className="text-gray-400">{label}</dt>
+                              <dd className="break-words font-medium text-brand-navy">{value || "Not provided"}</dd>
+                            </div>
+                          ))}
+                          {(vendor.logo_url || vendor.cover_image_url) && (
+                            <div className="flex gap-3 sm:col-span-2">
+                              {[vendor.logo_url, vendor.cover_image_url].filter(Boolean).map((src) => (
+                                <a key={src} href={src as string} target="_blank" rel="noreferrer">
+                                  <SafeImage src={src as string} alt={`${vendor.business_name} upload`} width={112} height={112} className="h-28 w-28 rounded-xl object-cover" />
+                                </a>
+                              ))}
+                            </div>
+                          )}
+                        </dl>
+                      )}
                     </div>
 
                     {/* Status & Actions */}
@@ -330,7 +370,7 @@ export default function AdminVendorsPage() {
                         ) : (
                           <>
                             <Clock className="h-3.5 w-3.5" />
-                            Pending Review
+                            {vendor.subscription_status === "suspended" ? "Rejected" : "Pending review"}
                           </>
                         )}
                       </div>

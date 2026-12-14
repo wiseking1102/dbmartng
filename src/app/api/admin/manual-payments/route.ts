@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-
-type AdminUser = {
-  id: string;
-  role: "admin" | "sub_admin";
-};
+import { authenticateAdmin } from "@/lib/auth/admin-auth";
 
 type UserProfile = {
   id: string;
@@ -64,74 +60,6 @@ function getDb() {
   return createAdminClient() as any;
 }
 
-async function authenticateAdmin(
-  request: Request
-): Promise<AdminUser | null> {
-  const authorization = request.headers.get("authorization");
-
-  if (!authorization?.startsWith("Bearer ")) {
-    return null;
-  }
-
-  const token = authorization
-    .slice("Bearer ".length)
-    .trim();
-
-  if (!token) {
-    return null;
-  }
-
-  try {
-    const supabase = getDb();
-
-    const {
-      data: authData,
-      error: authError,
-    } = await supabase.auth.getUser(token);
-
-    const user = authData?.user;
-
-    if (authError || !user) {
-      return null;
-    }
-
-    const {
-      data: profileData,
-      error: profileError,
-    } = await supabase
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (profileError || !profileData) {
-      return null;
-    }
-
-    const profile = profileData as {
-      role: string | null;
-    };
-
-    const role = profile.role;
-
-    if (role !== "admin" && role !== "sub_admin") {
-      return null;
-    }
-
-    return {
-      id: user.id,
-      role,
-    };
-  } catch (error) {
-    console.error(
-      "Admin authentication error:",
-      error
-    );
-
-    return null;
-  }
-}
-
 /**
  * GET
  *
@@ -145,7 +73,7 @@ async function authenticateAdmin(
  */
 export async function GET(request: Request) {
   try {
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "payments.view");
 
     if (!admin) {
       return NextResponse.json(
@@ -176,8 +104,7 @@ export async function GET(request: Request) {
           account_name,
           payment_reference,
           status,
-          submitted_at,
-          reviewed_at,
+            reviewed_at,
           reviewed_by,
           admin_note,
           created_at,
@@ -307,6 +234,7 @@ export async function GET(request: Request) {
 
         return {
           ...payment,
+          submitted_at: payment.created_at,
 
           user: user
             ? {
@@ -374,7 +302,7 @@ export async function GET(request: Request) {
  */
 export async function PATCH(request: Request) {
   try {
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "payments.review");
 
     if (!admin) {
       return NextResponse.json(

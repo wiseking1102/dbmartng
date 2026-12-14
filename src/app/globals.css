@@ -1,15 +1,15 @@
 @import "tailwindcss";
-@import "@fontsource-variable/dm-sans";
-@import "@fontsource-variable/unbounded";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
 
 /* ─── Brand Design Tokens ─── */
 @theme {
   --color-brand-navy: #0B3C7B;
   --color-brand-navy-light: #1a4d8a;
   --color-brand-navy-dark: #072a5a;
-  --color-brand-gold: #C9B037;
-  --color-brand-gold-light: #d4c04d;
-  --color-brand-gold-dark: #a8942e;
+  --color-brand-gold: #E0B52F;
+  --color-brand-gold-light: #EDC64A;
+  --color-brand-gold-dark: #8A6D0F;
   --color-brand-rosegold: #b76e79;
   --color-brand-slate: #64748b;
   --color-brand-slate-light: #94a3b8;
@@ -22,9 +22,9 @@
   --color-accent-warning: #f59e0b;
   --color-accent-error: #ef4444;
   --color-accent-info: #3b82f6;
-  --font-sans: "DM Sans Variable", system-ui, sans-serif;
-  --font-display: "Unbounded Variable", system-ui, sans-serif;
-  --color-brand-ink: #0a1f44;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --color-brand-ink: #08162F;
 
   /* Custom spacing (non-standard Tailwind values) */
   --spacing: 0.25rem;
@@ -365,3 +365,29 @@ h1, h2 { letter-spacing: -0.025em; text-wrap: balance; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+h1, h2, h3 { font-optical-sizing: auto; }
+.section-title {
+  font-family: var(--font-display); font-weight: 800; color: var(--color-brand-ink);
+  font-size: clamp(1.875rem, 4vw, 3rem); line-height: 1.05;
+}
+.btn-gold {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  border-radius: 999px; background: var(--color-brand-gold); color: var(--color-brand-ink); font-weight: 800;
+  transition: background-color 0.2s;
+}
+.btn-gold:hover { background: var(--color-brand-gold-light); }
+.tile {
+  background: #fff; border: 1px solid #e3e8f0; border-radius: 1.25rem;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.tile:hover { border-color: var(--color-brand-ink); box-shadow: 0 16px 32px -20px rgb(8 22 47 / 0.45); transform: translateY(-2px); }
+.hero-shade {
+  background:
+    linear-gradient(to top, rgb(8 22 47 / 0.92) 0%, rgb(8 22 47 / 0.5) 40%, rgb(8 22 47 / 0.05) 75%, rgb(8 22 47 / 0.45) 100%),
+    linear-gradient(to right, rgb(8 22 47 / 0.6), transparent 65%);
+}
+.hero-rise > * { animation: fade-in-up 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.hero-rise > :nth-child(2) { animation-delay: 0.08s; }
+.hero-rise > :nth-child(3) { animation-delay: 0.16s; }
+.hero-rise > :nth-child(4) { animation-delay: 0.24s; }

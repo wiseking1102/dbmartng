@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, emailTemplates } from "@/lib/email";
 import { verifyWebhookSignature } from "@/lib/paystack";
@@ -325,7 +326,8 @@ export async function POST(request: Request) {
     const eventType = event.event;
     const eventData = event.data;
 
-    const eventId = event.id;
+    // Paystack sends no top-level event id; a retry has an identical body.
+    const eventId = event.id ?? createHash("sha256").update(rawBody).digest("hex");
     if (!eventId) {
       return NextResponse.json({ error: "Missing event ID" }, { status: 400 });
     }

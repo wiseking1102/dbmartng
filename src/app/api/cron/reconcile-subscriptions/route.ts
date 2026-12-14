@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       for (const sub of expiredSubs) {
         await adminClient
           .from("subscriptions")
-          .update({ status: "expired" } as never)
+          .update({ status: "cancelled" } as never)
           .eq("id", sub.id);
 
         await adminClient

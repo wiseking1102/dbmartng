@@ -7,7 +7,7 @@ import { recordSocialProof } from "@/lib/social-proof";
 export async function GET(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "vendors.view");
 
     if (!admin) {
       return NextResponse.json(
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
         verified_badge_granted_at,
         is_vip,
         created_at,
-        users!inner(id, email, full_name)
+        users!vendor_profiles_user_id_fkey(id, email, full_name)
       `)
       .order("created_at", { ascending: false });
 
@@ -68,7 +68,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     // Server-side authorization: identity from token, role from DB
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "badges.grant");
 
     if (!admin) {
       return NextResponse.json(
@@ -76,7 +76,8 @@ export async function PATCH(request: Request) {
         { status: 401 }
       );
     }
-    const body = await request.json();
+    const raw = await request.json();
+    const body = { ...raw, adminUserId: admin.id, createdBy: admin.id, invitedBy: admin.id };
     const { vendorId, action, adminUserId } = body;
     // action: "grant" | "revoke"
 
