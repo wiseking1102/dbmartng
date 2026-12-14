@@ -21,6 +21,7 @@ interface AuthState {
 
 interface SignUpResult {
   isAdminSetup: boolean;
+  needsEmailConfirmation?: boolean;
 }
 
 const ROLE_ROUTES: Record<UserRole, string> = {
@@ -29,6 +30,13 @@ const ROLE_ROUTES: Record<UserRole, string> = {
   admin: "/dashboard/admin",
   sub_admin: "/dashboard/admin",
 };
+
+/** Only same-site paths may be used as a post-login destination. */
+export function safePath(path: string | null | undefined): string | null {
+  return path && path.startsWith("/") && !path.startsWith("//") && !path.startsWith("/\\")
+    ? path
+    : null;
+}
 
 function isValidRole(role: unknown): role is UserRole {
   return (
@@ -256,19 +264,18 @@ export function useAuth() {
   /*
    * Google authentication.
    */
-  const signInWithGoogle = useCallback(async () => {
+  const signInWithGoogle = useCallback(async (accountType?: string, referralCode?: string) => {
     const supabase = supabaseRef.current;
 
-    const type =
-      typeof window !== "undefined"
-        ? new URLSearchParams(window.location.search).get("type") ||
-          "buyer"
-        : "buyer";
+    const current = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams({
+      type: accountType || current.get("type") || "buyer",
+    });
+    const next = safePath(current.get("redirect"));
+    if (next) params.set("next", next);
+    if (referralCode) params.set("ref", referralCode);
 
-    const redirectTo =
-      `${window.location.origin}/api/auth/callback?type=${encodeURIComponent(
-        type
-      )}`;
+    const redirectTo = `${window.location.origin}/api/auth/callback?${params}`;
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -367,9 +374,14 @@ export function useAuth() {
        * Send them to account so the application can recover/display
        * the appropriate state.
        */
-      redirectByRole(role);
+      const next = safePath(
+        new URLSearchParams(window.location.search).get("redirect")
+      );
+
+      if (next) router.replace(next);
+      else redirectByRole(role);
     },
-    [redirectByRole, resolveRole]
+    [redirectByRole, resolveRole, router]
   );
 
   /*
@@ -380,7 +392,8 @@ export function useAuth() {
       email: string,
       password: string,
       role: string,
-      referralCode?: string
+      referralCode?: string,
+      fullName?: string
     ): Promise<SignUpResult> => {
       const supabase = supabaseRef.current;
 
@@ -404,8 +417,10 @@ export function useAuth() {
         options: {
           data: {
             role,
+            full_name: fullName || undefined,
             referral_code: referralCode,
           },
+          emailRedirectTo: `${window.location.origin}/api/auth/callback?type=${role}`,
         },
       });
 
@@ -413,6 +428,11 @@ export function useAuth() {
 
       if (!data.user) {
         throw new Error("Account creation did not return a user");
+      }
+
+      // Supabase returns a placeholder user with no identities for a taken email.
+      if (data.user.identities?.length === 0) {
+        throw new Error("That email already has an account. Sign in instead.");
       }
 
       /*
@@ -425,10 +445,6 @@ export function useAuth() {
         },
         body: JSON.stringify({
           userId: data.user.id,
-          email: data.user.email,
-          role,
-          fullName:
-            data.user.user_metadata?.full_name || null,
           referralCode: referralCode || null,
         }),
       });
@@ -439,6 +455,11 @@ export function useAuth() {
         throw new Error(
           result.error || "Failed to create user profile"
         );
+      }
+
+      // With email confirmation on there is no session until the link is opened.
+      if (!data.session) {
+        return { isAdminSetup: false, needsEmailConfirmation: true };
       }
 
       /*

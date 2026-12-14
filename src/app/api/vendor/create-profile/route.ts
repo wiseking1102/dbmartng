@@ -262,10 +262,12 @@ export async function POST(request: Request) {
     const normalizedVerifiedPhone = normalizePhone(verifiedPhone);
     const normalizedAuthPhone = normalizePhone(authUser.phone);
 
+    // Needs an SMS provider configured in Supabase, so it is opt-in.
     if (
-      !normalizedVerifiedPhone ||
+      process.env.NEXT_PUBLIC_REQUIRE_PHONE_VERIFICATION === "true" &&
+      (!normalizedVerifiedPhone ||
       !normalizedAuthPhone ||
-      normalizedVerifiedPhone !== normalizedAuthPhone
+      normalizedVerifiedPhone !== normalizedAuthPhone)
     ) {
       return NextResponse.json(
         {
@@ -457,24 +459,25 @@ export async function PUT(request: Request) {
       );
     }
 
-    const profileData = {
-      ...body,
-    };
+    // Allow-list: anything else (verification, billing, sponsorship, slug) is
+    // not the vendor's to set. The slug stays fixed so shared links keep working.
+    const EDITABLE = [
+      "business_name", "description", "phone", "whatsapp_number", "website",
+      "address", "city", "state", "logo_url", "cover_image_url", "category_id",
+      "email", "store_hours", "social_links", "gallery_urls", "video_url",
+    ];
+    const profileData = Object.fromEntries(
+      Object.entries(body as Record<string, unknown>).filter(([key]) => EDITABLE.includes(key))
+    );
 
-    /*
-     * Never allow ownership or protected fields to be changed
-     * through this endpoint.
-     */
-    delete profileData.user_id;
-    delete profileData.id;
-    delete profileData.role;
-    delete profileData.subscription_status;
-    delete profileData.trial_started_at;
-    delete profileData.trial_ends_at;
-    delete profileData.is_verified;
-    delete profileData.verified_badge_granted_at;
-    delete profileData.is_vip;
-    delete profileData.vip_invited_by;
+    if ("business_name" in profileData && String(profileData.business_name ?? "").trim().length < 2) {
+      return NextResponse.json({ error: "Business name must be at least 2 characters." }, { status: 400 });
+    }
+
+    const website = String(profileData.website ?? "").trim();
+    if (website && !isValidUrl(website)) {
+      return NextResponse.json({ error: "Website must start with http:// or https://." }, { status: 400 });
+    }
 
     const adminClient = createAdminClient();
 

@@ -64,53 +64,6 @@ export async function GET(request: Request) {
 }
 
 // POST /api/notifications — Create a notification (for system-generated events)
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const { userId, type, title, body: notificationBody, payload } = body;
-
-    if (!userId || !type || !title) {
-      return NextResponse.json(
-        { error: "userId, type, and title are required" },
-        { status: 400 }
-      );
-    }
-
-    const adminClient = createAdminClient();
-
-    const { data, error } = await adminClient
-      .from("notifications")
-      .insert({
-        user_id: userId,
-        type,
-        title,
-        body: notificationBody || null,
-        payload: payload || null,
-      } as never)
-      .select()
-      .single();
-
-    if (error) {
-      console.error("Notification create error:", error);
-      return NextResponse.json(
-        { error: "Failed to create notification" },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      data,
-    });
-  } catch (err) {
-    console.error("Notification create error:", err);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
-  }
-}
-
 // PUT /api/notifications — Mark notifications as read
 export async function PUT(request: Request) {
   try {

@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getBearerUser } from "@/lib/auth/server-auth";
 
 export async function POST(request: Request) {
   try {
-    const { userId, decision } = await request.json();
+    const user = await getBearerUser(request);
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
 
-    if (!userId || !decision || !["pro", "free"].includes(decision)) {
+    const userId = user.id;
+    const { decision } = await request.json();
+
+    if (!decision || !["pro", "free"].includes(decision)) {
       return NextResponse.json(
-        { error: "userId and decision (pro|free) are required" },
+        { error: "decision (pro|free) is required" },
         { status: 400 }
       );
     }

@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getRequestUser } from "@/lib/auth/session-user";
 
 type AdminUser = {
   id: string;
@@ -12,28 +13,10 @@ export async function authenticateAdmin(
   requiredPermission?: string
 ): Promise<AdminUser | null> {
   try {
-    const authorization = request.headers.get("authorization");
-
-    if (!authorization?.startsWith("Bearer ")) {
-      return null;
-    }
-
-    const token = authorization.slice("Bearer ".length).trim();
-
-    if (!token) {
-      return null;
-    }
-
     const supabase = createAdminClient() as any;
+    const user = await getRequestUser(request);
 
-    const {
-      data: authData,
-      error: authError,
-    } = await supabase.auth.getUser(token);
-
-    const user = authData?.user;
-
-    if (authError || !user) {
+    if (!user) {
       return null;
     }
 

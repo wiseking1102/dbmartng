@@ -134,7 +134,8 @@ export async function GET(request: Request) {
             starts_at: string | null;
             ends_at: string | null;
             price_paid: number | null;
-          }[]
+          created_at: string;
+        }[]
         | null) || [];
 
     const data = ads.map((ad) => {

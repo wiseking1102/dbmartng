@@ -38,6 +38,10 @@ interface Category {
   description: string | null;
 }
 
+// Turn on once an SMS provider is set up in Supabase Auth.
+const REQUIRE_PHONE =
+  process.env.NEXT_PUBLIC_REQUIRE_PHONE_VERIFICATION === "true";
+
 const categoryTypes = [
   {
     id: "goods",
@@ -111,7 +115,7 @@ export default function VendorOnboardingPage() {
     "business",
     "category",
     "contact",
-    "verify",
+    ...(REQUIRE_PHONE ? ["verify"] : []),
     "share",
   ];
 
@@ -119,7 +123,7 @@ export default function VendorOnboardingPage() {
     "Business",
     "Category",
     "Contact",
-    "Verify",
+    ...(REQUIRE_PHONE ? ["Verify"] : []),
     "Share",
   ];
 
@@ -448,7 +452,7 @@ export default function VendorOnboardingPage() {
         contactPhone.trim()
     );
 
-    setCurrentStep("verify");
+    setCurrentStep(REQUIRE_PHONE ? "verify" : "share");
     setError(null);
   };
 
@@ -623,7 +627,7 @@ export default function VendorOnboardingPage() {
         return;
       }
 
-      if (!otpVerified) {
+      if (REQUIRE_PHONE && !otpVerified) {
         setError(
           "Please verify your phone number before completing onboarding."
         );

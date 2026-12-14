@@ -85,6 +85,11 @@ export default function VendorDashboardPage() {
           cache: "no-store",
         });
 
+        if (response.status === 404) {
+          router.replace("/onboarding");
+          return;
+        }
+
         if (!response.ok) {
           return;
         }

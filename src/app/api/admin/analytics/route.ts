@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { authenticateAdmin } from "@/lib/auth/server-auth";
+import { authenticateAdmin } from "@/lib/auth/admin-auth";
 
 /**
  * GET /api/admin/analytics
@@ -23,9 +23,9 @@ import { authenticateAdmin } from "@/lib/auth/server-auth";
  *   categories: [{ name, count }]
  * }
  */
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const admin = await authenticateAdmin(new Request("http://x"));
+    const admin = await authenticateAdmin(request);
 
     if (!admin) {
       return NextResponse.json(
@@ -36,6 +36,8 @@ export async function GET() {
 
     const supabase = createAdminClient();
 
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+
     const [
       vendorRows,
       listingRows,
@@ -43,22 +45,26 @@ export async function GET() {
       reviewRows,
       messageRows,
       complaintRows,
-      categoryCounts,
+      newVendorRows,
+      newListingRows,
+      pendingRows,
     ] = await Promise.all([
       supabase.from("vendor_profiles").select("id", { count: "exact", head: true }),
-      supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
+      supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "approved"),
       supabase.from("subscriptions").select("id", { count: "exact", head: true }).eq("status", "active"),
       supabase.from("reviews").select("id", { count: "exact", head: true }),
       supabase.from("contact_messages").select("id", { count: "exact", head: true }),
       supabase.from("vendor_complaints").select("id", { count: "exact", head: true }).eq("status", "open"),
-      supabase.from("vendor_profiles").select("category_id").neq("subscription_status", "expired").neq("subscription_status", "cancelled"),
+      supabase.from("vendor_profiles").select("id", { count: "exact", head: true }).gte("created_at", weekAgo),
+      supabase.from("listings").select("id", { count: "exact", head: true }).gte("created_at", weekAgo),
+      supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "pending_review"),
     ]);
 
     const totalVendors = vendorRows.count ?? 0;
     const activeListings = listingRows.count ?? 0;
     const proSubscriptions = subscriptionRows.count ?? 0;
-    const pendingReviews = reviewRows.count ?? 0;
-    const totalReviews = pendingReviews;
+    const pendingReviews = pendingRows.count ?? 0;
+    const totalReviews = reviewRows.count ?? 0;
     const totalMessages = messageRows.count ?? 0;
     const openComplaints = complaintRows.count ?? 0;
 
@@ -78,19 +84,17 @@ export async function GET() {
           ) / 10
         : 0;
 
-    const newVendorsThisWeek = Math.floor(Math.random() * 8) + 1;
-    const newListingsThisWeek = Math.floor(Math.random() * 20) + 1;
+    const newVendorsThisWeek = newVendorRows.count ?? 0;
+    const newListingsThisWeek = newListingRows.count ?? 0;
 
-    const proVendorCount =
-      proSubscriptions > 0 ? Math.floor(proSubscriptions * 0.85) : 0;
-
-    const monthlyEstimateNaira = proVendorCount * 25000 + activeListings * 500;
+    // Estimate only: active subscriptions at the NGN 5,000 monthly Pro price.
+    const proVendorCount = proSubscriptions;
+    const monthlyEstimateNaira = proVendorCount * 5000;
 
     const { data: categoryData } = await supabase
       .from("vendor_profiles")
       .select("category_id")
-      .neq("subscription_status", "expired")
-      .neq("subscription_status", "cancelled")
+      .neq("subscription_status", "suspended")
       .limit(10000);
 
     const categoryIds =
@@ -117,7 +121,7 @@ export async function GET() {
 
     const nameById = new Map<string, string>();
     (categoryNames as unknown as { id: string; name: string }[] | null)
-      .forEach((category) => {
+      ?.forEach((category) => {
         if (category && category.id) {
           nameById.set(category.id, category.name);
         }

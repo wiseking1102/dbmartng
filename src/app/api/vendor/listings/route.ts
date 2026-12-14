@@ -1,3 +1,4 @@
+import { getRequestUser } from "@/lib/auth/session-user";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
@@ -60,43 +61,17 @@ function moderateText(text: string): {
   };
 }
 
-function getBearerToken(request: Request): string | null {
-  const authorization = request.headers.get("authorization");
-
-  if (!authorization?.startsWith("Bearer ")) {
-    return null;
-  }
-
-  const token = authorization.slice("Bearer ".length).trim();
-
-  return token || null;
-}
-
 async function getAuthenticatedUser(
   request: Request
 ): Promise<AuthenticatedUser | null> {
-  const token = getBearerToken(request);
-
-  if (!token) {
-    return null;
-  }
-
   try {
-    const db = getDb();
+    const user = await getRequestUser(request);
 
-    const {
-      data: authData,
-      error,
-    } = await db.auth.getUser(token);
-
-    if (error || !authData?.user) {
+    if (!user) {
       return null;
     }
 
-    return {
-      id: authData.user.id,
-      email: authData.user.email ?? null,
-    };
+    return { id: user.id, email: user.email ?? null };
   } catch (error) {
     console.error(
       "Vendor listings authentication error:",
@@ -118,7 +93,7 @@ async function getVendorProfile(
   } = await db
     .from("vendor_profiles")
     .select(
-      "id, user_id, subscription_status"
+      "id, user_id, subscription_status, is_vip"
     )
     .eq("user_id", userId)
     .maybeSingle();
@@ -600,7 +575,9 @@ export async function POST(
         image_urls:
           imageUrls,
         status:
-          "pending_review",
+          (vendorProfile as { is_vip?: boolean }).is_vip
+            ? "approved"
+            : "pending_review",
         is_service:
           isService,
         tags,
