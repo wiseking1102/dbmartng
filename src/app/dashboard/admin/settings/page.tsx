@@ -47,7 +47,7 @@ interface PlatformSetting {
   description: string;
   category: string;
   icon: LucideIcon;
-  type: "number" | "boolean" | "email" | "select";
+  type: "number" | "boolean" | "email" | "select" | "text";
   options?: { label: string; value: string }[];
   valueKey: string;
 }
@@ -119,6 +119,33 @@ const SETTING_DEFS: PlatformSetting[] = [
     icon: Mail,
     type: "email",
     valueKey: "email",
+  },
+  {
+    key: "live_chat_url",
+    label: "Live chat link",
+    description: "WhatsApp, Telegram or Tawk link opened from the chat button",
+    category: "Support",
+    icon: Mail,
+    type: "text",
+    valueKey: "url",
+  },
+  {
+    key: "ai_model",
+    label: "AI assistant model",
+    description: "Gemini model name used by DBAssist (for example gemini-2.0-flash-lite)",
+    category: "AI",
+    icon: Sliders,
+    type: "text",
+    valueKey: "model",
+  },
+  {
+    key: "ai_api_key",
+    label: "AI assistant API key",
+    description: "Gemini API key. Takes effect immediately, no redeploy",
+    category: "AI",
+    icon: Sliders,
+    type: "text",
+    valueKey: "key",
   },
   {
     key: "support_email",
@@ -548,9 +575,9 @@ export default function AdminSettingsPage() {
                                       </option>
                                     ))}
                                   </select>
-                                ) : def.type === "email" ? (
+                                ) : def.type === "email" || def.type === "text" ? (
                                   <input
-                                    type="email"
+                                    type={def.type === "email" ? "email" : def.key === "ai_api_key" ? "password" : "text"}
                                     value={currentVal as string}
                                     onChange={(e) =>
                                       handleChange(def.key, def.valueKey, e.target.value)

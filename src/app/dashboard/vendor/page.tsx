@@ -145,6 +145,13 @@ export default function VendorDashboardPage() {
       count: stats?.messagesUnread ?? 0,
     },
     {
+      title: "Reviews",
+      description: "Read and reply to buyers",
+      icon: MessageSquare,
+      href: "/dashboard/vendor/reviews",
+      count: 0,
+    },
+    {
       title: "Analytics",
       description: "Profile views & performance",
       icon: BarChart3,

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { authenticateAdmin } from "@/lib/auth/admin-auth";
 
 // GET /api/admin/alerts — Fetch system alerts (admin/sub_admin only)
 export async function GET(request: Request) {
@@ -10,24 +10,8 @@ export async function GET(request: Request) {
     const status = searchParams.get("status"); // "open" | "resolved" | "all"
     const limit = parseInt(searchParams.get("limit") || "100");
 
-    // Verify the user is authenticated and has admin/sub_admin role
-    const supabase = await createServerSupabaseClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
+    if (!(await authenticateAdmin(request))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const { data: profile } = await (supabase
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single() as never) as unknown as { data: { role: string } | null };
-
-    if (!profile || (profile.role !== "admin" && profile.role !== "sub_admin")) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const adminClient = createAdminClient();
@@ -81,24 +65,8 @@ export async function PATCH(request: Request) {
       );
     }
 
-    // Verify admin auth
-    const supabase = await createServerSupabaseClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
+    if (!(await authenticateAdmin(request))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const { data: profile } = await (supabase
-      .from("users")
-      .select("role")
-      .eq("id", user.id)
-      .single() as never) as unknown as { data: { role: string } | null };
-
-    if (!profile || (profile.role !== "admin" && profile.role !== "sub_admin")) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const adminClient = createAdminClient();

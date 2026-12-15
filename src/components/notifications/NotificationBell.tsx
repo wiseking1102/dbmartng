@@ -68,9 +68,19 @@ export function NotificationBell({ userId }: NotificationBellProps) {
     if (!notification.read_at) {
       markAsRead(notification.id);
     }
-    // Navigate based on notification type
-    if (notification.payload?.url) {
-      window.location.href = notification.payload.url as string;
+    // Go to the screen the notification is about.
+    const byType: Record<string, string> = {
+      new_review: "/dashboard/vendor/reviews",
+      review_reply: "/dashboard/buyer",
+      vendor_approved: "/dashboard/vendor",
+      vendor_rejected: "/dashboard/vendor/settings",
+      subscription_activated: "/dashboard/vendor/subscription",
+      new_message: "/dashboard/vendor/messages",
+      saved_search_match: "/dashboard/buyer/searches",
+    };
+    const target = (notification.payload?.url as string | undefined) || byType[notification.type];
+    if (typeof target === "string" && target.startsWith("/") && !target.startsWith("//")) {
+      window.location.href = target;
     }
     setIsOpen(false);
   };

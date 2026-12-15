@@ -46,6 +46,10 @@ const QUICK_ACTIONS = [
 
 export function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
+  const [liveUrl, setLiveUrl] = useState("");
+  useEffect(() => {
+    fetch("/api/public-config").then((r) => r.json()).then((c) => setLiveUrl(c.live_chat_url || "")).catch(() => {});
+  }, []);
   const [mode, setMode] = useState<ChatMode>("ai");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -462,7 +466,15 @@ export function ChatWidget() {
                     </div>
                   }
                 >
-                  <LiveChatView />
+                  {liveUrl ? (
+                    <div className="flex flex-col items-center px-6 py-12 text-center">
+                      <h3 className="mb-2 text-lg font-bold text-brand-navy">Talk to our team</h3>
+                      <p className="mb-5 max-w-[260px] text-sm text-gray-500">We reply as soon as we can during working hours.</p>
+                      <a href={liveUrl} target="_blank" rel="noreferrer" className="btn-gold h-11 px-6">Start live chat</a>
+                    </div>
+                  ) : (
+                    <LiveChatView />
+                  )}
                 </ErrorBoundary>
               </div>
             )}

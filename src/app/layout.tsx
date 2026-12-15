@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     url: "https://dbmart.ng",
     images: [
       {
-        url: "/brand/logo-3d.png",
+        url: "/og-image.jpg",
         width: 1200,
         height: 630,
         alt: "DBMartNG",
@@ -47,21 +47,30 @@ export const metadata: Metadata = {
     title: "DBMartNG — Discover & Connect with Nigerian Businesses",
     description:
       "Nigeria's premier business directory and marketplace. Discover verified vendors and connect directly.",
-    images: ["/brand/logo-3d.png"],
+    images: ["/og-image.jpg"],
   },
   robots: {
     index: true,
     follow: true,
   },
   icons: {
-    icon: "/brand/logo-flat.png",
-    apple: "/brand/logo-flat.png",
+    icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: "/apple-touch-icon.png",
   },
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "DBMartNG",
+    statusBarStyle: "black-translucent",
+    startupImage: [
+      { url: "/splash-1170x2532.png", media: "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" },
+      { url: "/splash-1290x2796.png", media: "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" },
+    ],
+  },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B3C7B",
+  themeColor: "#08162F",
   width: "device-width",
   initialScale: 1,
 };

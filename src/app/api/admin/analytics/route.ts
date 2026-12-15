@@ -25,7 +25,7 @@ import { authenticateAdmin } from "@/lib/auth/admin-auth";
  */
 export async function GET(request: Request) {
   try {
-    const admin = await authenticateAdmin(request);
+    const admin = await authenticateAdmin(request, "analytics.view");
 
     if (!admin) {
       return NextResponse.json(

@@ -1,57 +1,22 @@
-name: Database Backup
-
+name: Database backup
 on:
   schedule:
-    # Daily at 02:00 UTC
-    - cron: "0 2 * * *"
+    - cron: "0 3 * * *"
   workflow_dispatch:
-
-env:
-  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-  AWS_ENDPOINT_URL_S3: ${{ secrets.R2_ENDPOINT }}
-  AWS_DEFAULT_REGION: auto
-
 jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
-      - name: Install AWS CLI
+      - name: Dump database
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          curl -sL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
-          unzip -q awscliv2.zip
-          sudo ./aws/install
-          aws --version
-
-      - name: Run pg_dump
-        run: |
-          pg_dump \
-            --dbname="${{ secrets.SUPABASE_DATABASE_URL }}" \
-            --format=custom \
-            --file=dbmartng_backup.dump \
-            --no-owner \
-            --no-acl \
-            --verbose
-
-      - name: Upload to Cloudflare R2
-        run: |
-          FILENAME="dbmartng_$(date +%Y-%m-%d_%H-%M-%S).dump"
-          aws s3 cp dbmartng_backup.dump \
-            "s3://${{ secrets.R2_BACKUP_BUCKET }}/backups/${FILENAME}" \
-            --endpoint-url "${{ secrets.R2_ENDPOINT }}"
-          echo "Backup uploaded: ${FILENAME}"
-
-          # Keep only last 30 backups
-          aws s3 ls "s3://${{ secrets.R2_BACKUP_BUCKET }}/backups/" \
-            --endpoint-url "${{ secrets.R2_ENDPOINT }}" | sort -r | tail -n +31 | awk '{print $4}' | while read -r old; do
-            aws s3 rm "s3://${{ secrets.R2_BACKUP_BUCKET }}/backups/${old}" \
-              --endpoint-url "${{ secrets.R2_ENDPOINT }}"
-          done
-
-      - name: Backup Size
-        run: ls -lh dbmartng_backup.dump
-
-      - name: Notify on failure
-        if: failure()
-        run: |
-          echo "::warning::Database backup failed — check logs and run manually via workflow_dispatch"
+          test -n "$DB_URL" || { echo "Add the SUPABASE_DB_URL secret"; exit 1; }
+          sudo apt-get install -y postgresql-client >/dev/null
+          pg_dump "$DB_URL" --no-owner --no-privileges --schema=public -Fc -f backup.dump
+          ls -lh backup.dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dbmartng-backup-${{ github.run_id }}
+          path: backup.dump
+          retention-days: 30

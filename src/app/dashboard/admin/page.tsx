@@ -19,6 +19,7 @@ type Overview = {
 
 const modules = [
   { href: "vendors", label: "Vendors", hint: "Approve and verify stores", icon: Users },
+  { href: "categories", label: "Categories", hint: "Categories and subcategories", icon: Package },
   { href: "listings", label: "Listings", hint: "Review products and services", icon: Package },
   { href: "payments", label: "Manual payments", hint: "Approve bank and OPay transfers", icon: CreditCard },
   { href: "reports", label: "Reports and disputes", hint: "Complaints from buyers", icon: Flag },

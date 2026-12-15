@@ -90,6 +90,10 @@ export async function PATCH(request: Request) {
     }
     const raw = await request.json();
     const body = { ...raw, adminUserId: admin.id, createdBy: admin.id, invitedBy: admin.id };
+    const needed = ({'reject': 'ads.reject'} as Record<string, string>)[String(body.action)];
+    if (needed && !(await authenticateAdmin(request, needed))) {
+      return NextResponse.json({ error: "You do not have permission for this action" }, { status: 403 });
+    }
     const { adRequestId, action, adminUserId, reason } = body;
     // action: "approve" | "reject"
     // reason: optional rejection reason
