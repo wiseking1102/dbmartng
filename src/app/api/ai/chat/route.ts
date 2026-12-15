@@ -2,7 +2,15 @@ import { GoogleGenerativeAI, SchemaType, type FunctionDeclaration } from "@googl
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+async function aiSetting(key: string, field: string): Promise<string> {
+  try {
+    const { data } = await (createAdminClient() as any).from("platform_settings").select("value").eq("key", key).maybeSingle();
+    const v = typeof data?.value === "string" ? JSON.parse(data.value) : data?.value;
+    return typeof v?.[field] === "string" ? v[field].trim() : "";
+  } catch {
+    return "";
+  }
+}
 
 const SYSTEM_PROMPT = `You are DBAssist, the helpful AI assistant for DBMartNG — Nigeria's premier business directory and marketplace.
 
@@ -150,7 +158,10 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === "your-gemini-api-key") {
+    const apiKey = (await aiSetting("ai_api_key", "key")) || process.env.GEMINI_API_KEY || "";
+    const modelName = (await aiSetting("ai_model", "model")) || "gemini-2.0-flash-lite";
+    const genAI = new GoogleGenerativeAI(apiKey);
+    if (!apiKey || apiKey === "your-gemini-api-key") {
       return NextResponse.json(
         {
           error:
@@ -161,7 +172,7 @@ export async function POST(request: Request) {
     }
 
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.0-flash-lite", // ✅ Changed from gemini-2.0-flash
+      model: modelName,
       systemInstruction: SYSTEM_PROMPT,
       tools: [
         {

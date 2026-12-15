@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 
 /**
  * Tawk.to Live Chat Widget
@@ -44,89 +44,59 @@ interface LiveChatViewProps {
 }
 
 export function LiveChatView({ onReady, onError }: LiveChatViewProps) {
-  const scriptRef = useRef<HTMLScriptElement | null>(null);
-  const loadedRef = useRef(false);
-  // ─── Inject the Tawk.to script ───
+  const [state, setState] = useState<"loading" | "ready" | "unconfigured" | "failed">("loading");
+  const cb = useRef({ onReady, onError });
+  cb.current = { onReady, onError };
+
   useEffect(() => {
-    // Guard: don't inject twice
-    if (loadedRef.current) return;
-    // Guard: check for env vars
-    const propertyId = process.env.NEXT_PUBLIC_TAWK_PROPERTY_ID;
-    const widgetId = process.env.NEXT_PUBLIC_TAWK_WIDGET_ID;
-
-    if (!propertyId || !widgetId) {
-      console.warn(
-        "[LiveChat] NEXT_PUBLIC_TAWK_PROPERTY_ID and NEXT_PUBLIC_TAWK_WIDGET_ID must be set in env"
-      );
-      onError?.(new Error("Tawk.to is not configured. Set NEXT_PUBLIC_TAWK_PROPERTY_ID and NEXT_PUBLIC_TAWK_WIDGET_ID."));
-      return;
-    }
-
-    // Already loaded by another instance
-    if (document.getElementById("tawk-to-script")) {
-      loadedRef.current = true;
-      onReady?.();
-      return;
-    }
-
-    const initTawk = () => {
-      // Set up the API before the script loads
-      window.Tawk_API = window.Tawk_API || {};
-
-      // Hide the default floating bubble — we control visibility
-      window.Tawk_API.onLoad = () => {
-        if (window.Tawk_API?.hideWidget) {
-          window.Tawk_API.hideWidget();
+    let cancelled = false;
+    (async () => {
+      let propertyId = process.env.NEXT_PUBLIC_TAWK_PROPERTY_ID || "";
+      let widgetId = process.env.NEXT_PUBLIC_TAWK_WIDGET_ID || "";
+      try {
+        const c = await fetch("/api/public-config").then((r) => r.json());
+        propertyId = c.tawk_property_id || propertyId;
+        widgetId = c.tawk_widget_id || widgetId;
+      } catch {}
+      if (cancelled) return;
+      if (!propertyId || !widgetId) {
+        setState("unconfigured");
+        cb.current.onError?.(new Error("Live chat is not configured"));
+        return;
+      }
+      const markReady = () => {
+        window.Tawk_API?.hideWidget?.();
+        setState("ready");
+        cb.current.onReady?.();
+      };
+      // Script already on the page (survives unmounts on purpose)
+      if (document.getElementById("tawk-to-script")) {
+        if (window.Tawk_API?.maximize) markReady();
+        else {
+          const prev = window.Tawk_API?.onLoad;
+          window.Tawk_API = window.Tawk_API || {};
+          window.Tawk_API.onLoad = () => { prev?.(); markReady(); };
         }
-        loadedRef.current = true;
-        onReady?.();
-      };
-
-      // Set visitor info (optional — can be enriched later with user data)
-      window.Tawk_API.visitor = {
-        name: "DBMartNG Visitor",
-        email: "",
-      };
-
-      // Inject the script
+        return;
+      }
+      window.Tawk_API = window.Tawk_API || {};
+      window.Tawk_LoadStart = new Date();
+      window.Tawk_API.onLoad = markReady;
       const script = document.createElement("script");
       script.id = "tawk-to-script";
       script.async = true;
       script.src = `https://embed.tawk.to/${propertyId}/${widgetId}`;
       script.charset = "UTF-8";
       script.setAttribute("crossorigin", "*");
-
       script.onerror = () => {
-        console.error("[LiveChat] Failed to load Tawk.to script");
-        onError?.(new Error("Failed to load live chat widget"));
+        script.remove();
+        if (!cancelled) setState("failed");
+        cb.current.onError?.(new Error("Failed to load live chat widget"));
       };
-
       document.body.appendChild(script);
-      scriptRef.current = script;
-    };
-
-    initTawk();
-
-    // Cleanup on unmount
-    return () => {
-      // Remove the script element
-      if (scriptRef.current && document.body.contains(scriptRef.current)) {
-        document.body.removeChild(scriptRef.current);
-      }
-      scriptRef.current = null;
-      loadedRef.current = false;
-
-      // Remove the Tawk.to widget container if it exists
-      const widgetContainer = document.getElementById("tawk-to-container");
-      if (widgetContainer) {
-        widgetContainer.remove();
-      }
-
-      // Clean up the API
-      delete window.Tawk_API;
-      delete window.Tawk_LoadStart;
-    };
-  }, [onReady, onError]);
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   // ─── Open chat ───
   const openChat = useCallback(() => {
@@ -158,7 +128,8 @@ export function LiveChatView({ onReady, onError }: LiveChatViewProps) {
 
       <button
         onClick={openChat}
-        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-navy text-white hover:bg-brand-navy-light transition-all duration-200 font-semibold text-sm shadow-md hover:shadow-lg active:scale-[0.98]"
+        disabled={state !== "ready"}
+        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-navy text-white hover:bg-brand-navy-light transition-all duration-200 font-semibold text-sm shadow-md hover:shadow-lg active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
       >
         <svg
           className="h-5 w-5"
@@ -171,9 +142,12 @@ export function LiveChatView({ onReady, onError }: LiveChatViewProps) {
         >
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-        Start Live Chat
+        {state === "ready" ? "Start Live Chat" : state === "loading" ? "Connecting..." : "Chat unavailable"}
       </button>
 
+      {(state === "unconfigured" || state === "failed") && (
+        <p className="text-xs text-gray-500 mt-3">Live chat is offline right now. Please use messages or email support.</p>
+      )}
       <p className="text-[11px] text-gray-300 mt-4">
         Powered by Tawk.to • Messages are handled by our team
       </p>

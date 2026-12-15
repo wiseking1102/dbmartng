@@ -90,9 +90,16 @@ export function Footer() {
               &copy; {new Date().getFullYear()} DBMartNG. All rights reserved.
             </p>
           </div>
-          <p className="text-sm text-gray-500">
-            Made with ❤️ in Asaba, Delta State, Nigeria
-          </p>
+          <div className="text-sm text-gray-500 sm:text-right">
+            <p>Made with ❤️ in Asaba, Delta State, Nigeria</p>
+            <p>
+              Built by{" "}
+              <Link href="/about#credits" className="font-semibold text-brand-gold hover:underline">
+                Gold Dylan
+              </Link>
+              , Chief Programmer
+            </p>
+          </div>
         </div>
       </div>
     </footer>

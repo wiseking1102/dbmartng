@@ -70,6 +70,10 @@ export async function PATCH(request: Request) {
     }
     const raw = await request.json();
     const body = { ...raw, adminUserId: admin.id, createdBy: admin.id, invitedBy: admin.id };
+    const needed = ({'reject': 'vendors.reject'} as Record<string, string>)[String(body.action)];
+    if (needed && !(await authenticateAdmin(request, needed))) {
+      return NextResponse.json({ error: "You do not have permission for this action" }, { status: 403 });
+    }
     const { vendorId, action, adminUserId, reason } = body;
     // action: "approve" | "reject"
     // reason: optional rejection reason
@@ -132,6 +136,7 @@ export async function PATCH(request: Request) {
           type: "vendor_approved",
           title: "Your business is approved",
           body: "Your store is now verified and visible to buyers on DBMartNG.",
+          payload: { url: "/dashboard/vendor" },
         } as never);
       }
 
@@ -207,6 +212,7 @@ export async function PATCH(request: Request) {
           type: "vendor_rejected",
           title: "Your application was not approved",
           body: reason || "Please contact support for details.",
+          payload: { url: "/dashboard/vendor/settings" },
         } as never);
       }
 

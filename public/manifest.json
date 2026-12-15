@@ -1,23 +1,45 @@
 {
-  "name": "DBMartNG — Discover & Connect with Nigerian Businesses",
+  "name": "DBMartNG \u2014 Discover & Connect with Nigerian Businesses",
   "short_name": "DBMartNG",
   "description": "Nigeria's premier business directory and marketplace. Discover verified vendors and connect directly.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0B3C7B",
+  "background_color": "#08162F",
+  "theme_color": "#08162F",
   "icons": [
     {
-      "src": "/brand/logo-flat.png",
+      "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/brand/logo-flat.png",
+      "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "en-NG",
+  "orientation": "portrait",
+  "categories": [
+    "shopping",
+    "business"
+  ],
+  "shortcuts": [
+    {
+      "name": "Browse vendors",
+      "url": "/browse"
+    },
+    {
+      "name": "My dashboard",
+      "url": "/dashboard"
     }
   ]
 }

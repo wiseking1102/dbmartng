@@ -74,12 +74,10 @@ export async function PATCH(request: Request) {
 
     const { error } = await adminClient
       .from("platform_settings")
-      .update({
-        value,
-        updated_at: new Date().toISOString(),
-        updated_by: adminUserId,
-      } as never)
-      .eq("key", key);
+      .upsert(
+        { key, value, updated_at: new Date().toISOString(), updated_by: adminUserId } as never,
+        { onConflict: "key" }
+      );
 
     if (error) {
       return NextResponse.json(
@@ -93,8 +91,9 @@ export async function PATCH(request: Request) {
       admin_user_id: adminUserId,
       action: "platform_settings_updated",
       target_id: key,
-      old_value: current?.value || null,
-      new_value: value,
+      // Never copy keys and secrets into the audit log.
+      old_value: /key|secret/i.test(key) ? { changed: true } : current?.value || null,
+      new_value: /key|secret/i.test(key) ? { changed: true } : value,
     } as never);
 
     return NextResponse.json({

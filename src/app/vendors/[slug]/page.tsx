@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { whatsappDeepLink } from "@/lib/utils";
 import { LocalBusinessJsonLd } from "@/components/seo/JsonLd";
+import ReviewForm from "@/components/vendor/ReviewForm";
 import { VendorProfileAnimations } from "@/components/animations/VendorProfileAnimations";
 import StaggerEntrance from "@/components/animations/StaggerEntrance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -583,6 +584,8 @@ export default async function VendorProfilePage({
                       <h2 className="text-xl font-bold text-brand-navy mb-4">
                         Reviews ({reviewCount})
                       </h2>
+
+                      <ReviewForm vendorId={vendor.id} />
 
                       {reviews.length === 0 ? (
                         <div className="glass rounded-xl p-6 text-center">

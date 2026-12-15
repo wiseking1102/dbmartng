@@ -22,13 +22,24 @@ export function OrganizationJsonLd() {
     founder: [
       {
         "@type": "Person",
-        name: "Brume Godgift",
+        name: "Brume Kediehor",
+        alternateName: "Brume Godgift",
+        jobTitle: "Co-founder & Co-CEO",
+        url: "https://dbmart.ng/about#credits",
       },
       {
         "@type": "Person",
         name: "Gold Dylan",
+        jobTitle: "Co-Founder, Co-CEO & Chief Programmer",
+        url: "https://dbmart.ng/about#credits",
       },
     ],
+    creator: {
+      "@type": "Person",
+      name: "Gold Dylan",
+      jobTitle: "Chief Programmer",
+      url: "https://dbmart.ng/about#credits",
+    },
     address: {
       "@type": "PostalAddress",
       addressCountry: "NG",

@@ -151,6 +151,16 @@ export default async function HomePage() {
             <Link href="/auth?type=vendor" className="btn-gold mt-12 h-12 px-7">List your business</Link>
           </div>
         </section>
+
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <p className="max-w-2xl text-slate-600">
+            DBMartNG is built in Asaba by{" "}
+            <Link href="/about#credits" className="font-semibold text-brand-navy underline-offset-4 hover:underline">Gold Dylan</Link>
+            , Chief Programmer and Co-CEO, and{" "}
+            <Link href="/about#credits" className="font-semibold text-brand-navy underline-offset-4 hover:underline">Brume Kediehor</Link>
+            , Co-founder and Co-CEO.
+          </p>
+        </section>
       </main>
       <Footer />
     </>
