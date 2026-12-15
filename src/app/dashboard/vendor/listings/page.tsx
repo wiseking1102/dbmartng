@@ -342,7 +342,7 @@ export default function VendorListingsPage() {
         listing.price === null || listing.price === undefined
           ? ""
           : String(listing.price),
-      pricePeriod: listing.price_period ?? "",
+      pricePeriod: listing.price_period ?? "one_time",
       categoryId: listing.category_id ?? "",
       isService: Boolean(listing.is_service),
       tags: (listing.tags ?? []).join(", "),
@@ -434,7 +434,7 @@ export default function VendorListingsPage() {
         title,
         description,
         price,
-        pricePeriod: form.pricePeriod.trim() || null,
+        pricePeriod: form.pricePeriod.trim() || "one_time",
         categoryId: form.categoryId,
         isService: form.isService,
         tags,
@@ -746,7 +746,7 @@ export default function VendorListingsPage() {
 
                       {listing.price_period && (
                         <span className="text-gray-500">
-                          {listing.price_period}
+                          {({ hour: "per hour", day: "per day", week: "per week", month: "per month", year: "per year" } as Record<string, string>)[listing.price_period] ?? ""}
                         </span>
                       )}
 
@@ -997,13 +997,12 @@ export default function VendorListingsPage() {
                     }
                     className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm outline-none focus:border-black focus:ring-2 focus:ring-black/10"
                   >
-                    <option value="">One-time / not specified</option>
-                    <option value="per hour">Per hour</option>
-                    <option value="per day">Per day</option>
-                    <option value="per week">Per week</option>
-                    <option value="per month">Per month</option>
-                    <option value="per project">Per project</option>
-                    <option value="per item">Per item</option>
+                    <option value="one_time">One-time / not specified</option>
+                    <option value="hour">Per hour</option>
+                    <option value="day">Per day</option>
+                    <option value="week">Per week</option>
+                    <option value="month">Per month</option>
+                    <option value="year">Per year</option>
                   </select>
                 </div>
               </div>
