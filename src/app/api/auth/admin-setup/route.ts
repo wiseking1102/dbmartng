@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizePhone } from "@/lib/auth/phone";
 import { getRequestUser } from "@/lib/auth/session-user";
 
 export async function POST(request: Request) {
@@ -10,13 +11,26 @@ export async function POST(request: Request) {
     // comes from that session, never from the request body.
     const sessionUser = await getRequestUser(request);
 
-    if (!sessionUser?.email || !sessionUser.email_confirmed_at) {
-      return NextResponse.json({ error: "Verify your email first" }, { status: 401 });
+    const verifiedEmail =
+      sessionUser?.email && sessionUser.email_confirmed_at
+        ? sessionUser.email.toLowerCase().trim()
+        : null;
+    const verifiedPhone = sessionUser?.phone ? normalizePhone(sessionUser.phone) : null;
+    if (!sessionUser || (!verifiedEmail && !verifiedPhone)) {
+      return NextResponse.json({ error: "Verify your email or phone first" }, { status: 401 });
     }
 
     const userId = sessionUser.id;
     const adminClient = createAdminClient();
-    const normalizedEmail = sessionUser.email.toLowerCase().trim();
+    // Match whichever verified identifier is on the allowlist
+    const candidates = [verifiedEmail, verifiedPhone].filter(Boolean) as string[];
+    const { data: matches } = await adminClient
+      .from("admin_allowlist")
+      .select("identifier")
+      .in("identifier", candidates);
+    const normalizedEmail = ((matches as { identifier: string }[] | null)?.[0]?.identifier ??
+      candidates[0]) as string;
+    const accountEmail = verifiedEmail ?? sessionUser.email ?? null;
 
     // Verify the identifier is in the allowlist and not yet claimed
     const { data: allowlistEntry, error: lookupError } = await (adminClient
@@ -50,7 +64,7 @@ export async function POST(request: Request) {
     // Create user profile with admin role (using service role bypasses RLS)
     const { error: insertError } = await adminClient.from("users").upsert({
       id: userId,
-      email: normalizedEmail,
+      email: accountEmail,
       role: "admin",
       full_name: fullName || null,
     } as never);

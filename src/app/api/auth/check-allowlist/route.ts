@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { normalizePhone } from "@/lib/auth/phone";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: Request) {
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     const { data, error } = await (adminClient
       .from("admin_allowlist")
       .select("identifier, identifier_type, claimed")
-      .eq("identifier", identifier.toLowerCase().trim())
+      .eq("identifier", /^[+\d][\d\s-]{6,}$/.test(identifier.trim()) ? normalizePhone(identifier) : identifier.toLowerCase().trim())
       .maybeSingle() as never) as unknown as { data: { claimed: boolean; identifier_type: string } | null; error: any };
 
     if (error) {

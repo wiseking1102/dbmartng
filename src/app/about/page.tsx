@@ -21,8 +21,8 @@ const founders = [
   },
   {
     name: "Gold Dylan",
-    title: "Co-Founder & Co-CEO",
-    bio: "Gold Dylan is the Co-Founder and Co-CEO of DBMartNG, a Nigerian-first multivendor business directory and marketplace, where he serves as one of two superior admins overseeing platform strategy and operations. He is also a Medical Laboratory Science student, bringing a background in pathology and biorisk management alongside his work building consumer-facing technology.",
+    title: "Co-Founder, Co-CEO & Chief Programmer",
+    bio: "Gold Dylan is the Chief Programmer of DBMartNG and designed and built the platform. He is also Co-Founder and Co-CEO of DBMartNG, a Nigerian-first multivendor business directory and marketplace, where he serves as one of two superior admins overseeing platform strategy and operations. He is also a Medical Laboratory Science student, bringing a background in pathology and biorisk management alongside his work building consumer-facing technology.",
     initials: "GD",
   },
 ];

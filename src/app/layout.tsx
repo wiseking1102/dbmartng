@@ -11,6 +11,12 @@ import { PWARegister } from "@/components/pwa/PWARegister";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dbmart.ng"),
+  authors: [
+    { name: "Gold Dylan", url: "https://dbmart.ng/about#credits" },
+    { name: "Brume Kediehor", url: "https://dbmart.ng/about#credits" },
+  ],
+  creator: "Gold Dylan, Chief Programmer",
+  publisher: "DBMartNG",
   title: {
     default: "DBMartNG — Discover & Connect with Nigerian Businesses",
     template: "%s | DBMartNG",
