@@ -120,6 +120,16 @@ export default function Inbox({ mode }: { mode: "vendor" | "buyer" }) {
 
   const shown = useMemo(() => threads.filter((t) => t.name.toLowerCase().includes(q.toLowerCase())), [threads, q]);
   const cur = threads.find((t) => t.id === active);
+  // Full-screen conversation: lock page scroll, Escape goes back
+  useEffect(() => {
+    if (!active) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setActive(null); };
+    document.addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
+  }, [active]);
+
   const unreadTotal = threads.reduce((n, t) => n + t.unread, 0);
 
   if (loading) {
@@ -142,9 +152,9 @@ export default function Inbox({ mode }: { mode: "vendor" | "buyer" }) {
 
   let lastDay = "";
   return (
-    <div className="grid h-[calc(100dvh-14rem)] min-h-[480px] overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200 lg:grid-cols-[340px_1fr]">
+    <div className="h-[calc(100dvh-14rem)] min-h-[480px] overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-200">
       {/* Threads */}
-      <aside className={`${active ? "hidden lg:flex" : "flex"} min-h-0 flex-col border-r border-slate-100`}>
+      <aside className="flex h-full min-h-0 flex-col">
         <div className="border-b border-slate-100 p-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -178,11 +188,12 @@ export default function Inbox({ mode }: { mode: "vendor" | "buyer" }) {
       </aside>
 
       {/* Conversation */}
-      <section className={`${active ? "flex" : "hidden lg:flex"} min-h-0 flex-col`}>
-        {cur ? (
+      {cur && (
+      <section role="dialog" aria-label={`Conversation with ${cur.name}`} className="fixed inset-0 z-[60] flex min-h-0 flex-col bg-white">
+        <div className="mx-auto flex h-full w-full max-w-3xl min-h-0 flex-col sm:border-x sm:border-slate-100">
           <>
             <header className="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
-              <button onClick={() => setActive(null)} className="press grid h-9 w-9 place-items-center rounded-full lg:hidden" aria-label="Back to conversations"><ArrowLeft className="h-5 w-5" /></button>
+              <button onClick={() => setActive(null)} className="press grid h-10 w-10 place-items-center rounded-full hover:bg-slate-100" aria-label="Back to conversations"><ArrowLeft className="h-5 w-5" /></button>
               <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-navy/10 text-brand-navy">{mode === "buyer" ? <Store className="h-5 w-5" /> : <User className="h-5 w-5" />}</span>
               <div className="min-w-0">
                 {mode === "buyer" && cur.slug ? (
@@ -227,10 +238,9 @@ export default function Inbox({ mode }: { mode: "vendor" | "buyer" }) {
               <button disabled={!text.trim() || sending} aria-label="Send" className="btn-gold grid h-11 w-11 place-items-center !p-0 disabled:opacity-50"><Send className="h-4 w-4" /></button>
             </form>
           </>
-        ) : (
-          <div className="grid h-full place-items-center text-center text-sm text-slate-400"><div><MessageSquare className="mx-auto mb-2 h-10 w-10 text-slate-300" />Select a conversation</div></div>
-        )}
+        </div>
       </section>
+      )}
     </div>
   );
 }
