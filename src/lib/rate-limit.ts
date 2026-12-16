@@ -19,9 +19,10 @@ export async function consumeRateLimit(
     const { data, error } = await adminClient.rpc(
       "consume_rate_limit",
       {
-        p_rate_key: `${action}:${identifier}`.slice(0, 200),
+        p_identifier: identifier,
+        p_action: action,
         p_limit: limit,
-        p_window_seconds: Math.round(windowMinutes * 60),
+        p_window_minutes: windowMinutes,
       }
     );
 

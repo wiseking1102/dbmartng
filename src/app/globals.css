@@ -372,9 +372,9 @@ h1, h2, h3 { font-optical-sizing: auto; }
   font-size: clamp(1.875rem, 4vw, 3rem); line-height: 1.05;
 }
 .btn-gold {
-  position: relative; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   border-radius: 999px; background: var(--color-brand-gold); color: var(--color-brand-ink); font-weight: 800;
+  transition: background-color 0.2s;
 }
 .btn-gold:hover { background: var(--color-brand-gold-light); }
 .tile {
@@ -391,36 +391,3 @@ h1, h2, h3 { font-optical-sizing: auto; }
 .hero-rise > :nth-child(2) { animation-delay: 0.08s; }
 .hero-rise > :nth-child(3) { animation-delay: 0.16s; }
 .hero-rise > :nth-child(4) { animation-delay: 0.24s; }
-
-/* Motion: springy, short, and only in response to the person's action. */
-:root {
-  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
-}
-.press, .btn-gold, .tile {
-  transition: transform 0.55s var(--spring), box-shadow 0.25s, background-color 0.2s, border-color 0.2s, color 0.2s;
-  -webkit-tap-highlight-color: transparent;
-}
-.press, .btn-gold { position: relative; overflow: hidden; isolation: isolate; touch-action: manipulation; }
-.press:hover:not(:disabled), .btn-gold:hover { transform: translateY(-2px); }
-.press:active:not(:disabled), .btn-gold:active { transform: scale(0.94); transition-duration: 0.08s; }
-.tile:active { transform: scale(0.985); transition-duration: 0.08s; }
-/* Ripple that starts where the finger or cursor touched */
-.press::after, .btn-gold::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgb(255 255 255 / 0.55), transparent 60%);
-  transition: opacity 0.7s ease-out;
-}
-.press:active::after, .btn-gold:active::after { opacity: 1; transition: none; }
-/* Light sweep across the main call to action */
-.btn-gold::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%);
-  transform: translateX(-120%); transition: transform 0.7s ease;
-}
-.btn-gold:hover::before { transform: translateX(120%); }
-/* Links draw an underline instead of jumping */
-.link-draw { background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat; transition: background-size 0.3s; }
-.link-draw:hover { background-size: 100% 2px; }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.page-in { animation: page-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
-input:focus-visible, select:focus-visible, textarea:focus-visible { box-shadow: 0 0 0 4px rgb(224 181 47 / 0.25); transition: box-shadow 0.2s; }

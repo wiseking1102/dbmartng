@@ -6,14 +6,14 @@ import { Slot } from "@radix-ui/react-slot";
 
 const variants = {
   primary:
-    "bg-brand-navy text-white hover:bg-brand-navy-light shadow-md transition-all duration-200",
-  gold: "bg-brand-gold text-brand-navy hover:bg-brand-gold-light shadow-md transition-all duration-200",
+    "bg-brand-navy text-white hover:bg-brand-navy-light shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-200",
+  gold: "bg-brand-gold text-brand-navy hover:bg-brand-gold-light shadow-md hover:shadow-lg active:scale-[0.98] transition-all duration-200",
   outline:
     "border-2 border-brand-navy text-brand-navy hover:bg-brand-navy hover:text-white transition-all duration-200",
   ghost:
     "text-brand-navy hover:bg-brand-navy/5 transition-colors duration-200",
   danger:
-    "bg-accent-error text-white hover:bg-red-600 shadow-md transition-all duration-200",
+    "bg-accent-error text-white hover:bg-red-600 shadow-md active:scale-[0.98] transition-all duration-200",
 };
 
 const sizes = {
@@ -51,7 +51,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <Comp
         className={cn(
-          "press inline-flex items-center justify-center gap-2 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none",
+          "inline-flex items-center justify-center gap-2 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-gold focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none",
           variants[variant],
           sizes[size],
           className

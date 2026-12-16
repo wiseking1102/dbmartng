@@ -3,39 +3,20 @@ on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
-
 jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
-      - name: Check secrets
+      - name: Dump database
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           test -n "$DB_URL" || { echo "Add the SUPABASE_DB_URL secret"; exit 1; }
-          test -n "$PASS" || { echo "Add the BACKUP_PASSPHRASE secret (the repo is public, so backups must be encrypted)"; exit 1; }
-
-      - name: Install Postgres 17 client
-        run: |
-          sudo install -d /usr/share/postgresql-common/pgdg
-          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
-          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-17
-
-      - name: Dump and encrypt
-        env:
-          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
-        run: |
-          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --no-owner --no-privileges --schema=public -Fc -f backup.dump
-          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o backup.dump.gpg backup.dump
-          rm backup.dump
-          ls -lh backup.dump.gpg
-
+          sudo apt-get install -y postgresql-client >/dev/null
+          pg_dump "$DB_URL" --no-owner --no-privileges --schema=public -Fc -f backup.dump
+          ls -lh backup.dump
       - uses: actions/upload-artifact@v4
         with:
           name: dbmartng-backup-${{ github.run_id }}
-          path: backup.dump.gpg
+          path: backup.dump
           retention-days: 30

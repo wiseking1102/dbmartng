@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { Bell, CheckCheck, X, Clock, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
@@ -34,7 +33,6 @@ const TYPE_ICONS: Record<string, string> = {
 export function NotificationBell({ userId }: NotificationBellProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   const {
     notifications,
@@ -47,11 +45,9 @@ export function NotificationBell({ userId }: NotificationBellProps) {
   // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
       if (
         dropdownRef.current &&
-        !dropdownRef.current.contains(target) &&
-        !panelRef.current?.contains(target)
+        !dropdownRef.current.contains(event.target as Node)
       ) {
         setIsOpen(false);
       }
@@ -59,14 +55,6 @@ export function NotificationBell({ userId }: NotificationBellProps) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  // Full-screen sheet on phones: lock page scroll while open
-  useEffect(() => {
-    if (!isOpen) return;
-    const prev = document.body.style.overflow;
-    if (window.matchMedia("(max-width: 639px)").matches) document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, [isOpen]);
 
   // Close dropdown on Escape
   useEffect(() => {
@@ -118,13 +106,8 @@ export function NotificationBell({ userId }: NotificationBellProps) {
       </button>
 
       {/* Dropdown Panel */}
-      {isOpen && createPortal(
-        <div
-          ref={panelRef}
-          role="dialog"
-          aria-label="Notifications"
-          className="fixed inset-0 z-[70] flex flex-col bg-white sm:inset-auto sm:right-4 sm:top-[4.5rem] sm:h-auto sm:max-h-[80vh] sm:w-[26rem] sm:rounded-2xl sm:border sm:border-gray-100 sm:shadow-2xl overflow-hidden"
-        >
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-scale-in">
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
             <div>
@@ -133,7 +116,6 @@ export function NotificationBell({ userId }: NotificationBellProps) {
                 <p className="text-xs text-gray-400">{unreadCount} unread</p>
               )}
             </div>
-            <button onClick={() => setIsOpen(false)} aria-label="Close notifications" className="sm:hidden grid h-10 w-10 place-items-center rounded-full text-gray-500 hover:bg-gray-100"><X className="h-5 w-5" /></button>
             {unreadCount > 0 && (
               <button
                 onClick={markAllAsRead}
@@ -146,7 +128,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
           </div>
 
           {/* Notification List */}
-          <div className="min-h-0 flex-1 overflow-y-auto sm:max-h-96">
+          <div className="max-h-80 overflow-y-auto">
             {loading ? (
               <div className="p-8 text-center">
                 <div className="animate-pulse-soft text-sm text-gray-400">
@@ -208,8 +190,15 @@ export function NotificationBell({ userId }: NotificationBellProps) {
             )}
           </div>
 
-        </div>,
-        document.body
+          {/* Footer */}
+          {notifications.length > 20 && (
+            <div className="px-5 py-3 border-t border-gray-100">
+              <button className="w-full text-center text-xs font-semibold text-brand-navy hover:text-brand-gold transition-colors">
+                View all notifications
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
