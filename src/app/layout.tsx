@@ -1,3 +1,4 @@
+import PressFeedback from "@/components/ui/PressFeedback";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "./globals.css";
@@ -89,6 +90,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-surface font-sans text-gray-900 antialiased">
+        <PressFeedback />
         <OrganizationJsonLd />
         <LenisProvider>
           <Suspense fallback={null}>
