@@ -134,16 +134,43 @@ export default async function BrowsePage({
     .neq("subscription_status", "cancelled");
 
   if (q) {
-    const escaped = q.replace(/[,()%]/g, "");
+    // Smart search: every word must match the business name, description,
+    // location, category, or one of its approved listings (title/description).
+    const tokens = Array.from(
+      new Set(
+        q
+          .toLowerCase()
+          .split(/\s+/)
+          .map((t) => t.replace(/[^\p{L}\p{N}-]/gu, ""))
+          .filter((t) => t.length >= 2)
+      )
+    ).slice(0, 5);
 
-    vendorQuery = vendorQuery.or(
-      [
-        `business_name.ilike.%${escaped}%`,
-        `description.ilike.%${escaped}%`,
-        `city.ilike.%${escaped}%`,
-        `state.ilike.%${escaped}%`,
-      ].join(",")
-    );
+    for (const token of tokens) {
+      const [listingHits, categoryHits] = await Promise.all([
+        supabase
+          .from("listings")
+          .select("vendor_id")
+          .eq("status", "approved")
+          .or(`title.ilike.%${token}%,description.ilike.%${token}%`)
+          .limit(300),
+        supabase.from("categories").select("id").ilike("name", `%${token}%`).limit(20),
+      ]);
+      const listingVendorIds = Array.from(
+        new Set(((listingHits.data as { vendor_id: string }[] | null) || []).map((r) => r.vendor_id))
+      );
+      const categoryIds = ((categoryHits.data as { id: string }[] | null) || []).map((r) => r.id);
+
+      const parts = [
+        `business_name.ilike.%${token}%`,
+        `description.ilike.%${token}%`,
+        `city.ilike.%${token}%`,
+        `state.ilike.%${token}%`,
+      ];
+      if (listingVendorIds.length) parts.push(`id.in.(${listingVendorIds.join(",")})`);
+      if (categoryIds.length) parts.push(`category_id.in.(${categoryIds.join(",")})`);
+      vendorQuery = vendorQuery.or(parts.join(","));
+    }
   }
 
   if (selectedCategory) {

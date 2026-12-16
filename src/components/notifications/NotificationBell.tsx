@@ -12,6 +12,9 @@ interface NotificationBellProps {
 
 const TYPE_ICONS: Record<string, string> = {
   message_received: "💬",
+  new_message: "💬",
+  vendor_complaint: "🚩",
+  review_reply: "↩️",
   listing_approved: "✅",
   listing_rejected: "❌",
   listing_flagged: "🚩",
@@ -76,6 +79,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
       vendor_rejected: "/dashboard/vendor/settings",
       subscription_activated: "/dashboard/vendor/subscription",
       new_message: "/dashboard/vendor/messages",
+      vendor_complaint: "/dashboard/admin/reports",
       saved_search_match: "/dashboard/buyer/searches",
     };
     const target = (notification.payload?.url as string | undefined) || byType[notification.type];

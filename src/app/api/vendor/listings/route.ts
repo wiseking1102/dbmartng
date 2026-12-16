@@ -291,6 +291,16 @@ function normalizeText(
  * Supabase access token, never from a client-supplied
  * userId.
  */
+// The database only accepts: hour, day, week, month, year, one_time.
+function toPricePeriod(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const v = value.trim().toLowerCase().replace(/^per[\s_-]*/, "");
+  if (!v) return null;
+  if (["hour", "day", "week", "month", "year", "one_time"].includes(v)) return v;
+  if (["project", "item", "one-time", "one time", "once"].includes(v)) return "one_time";
+  return null;
+}
+
 export async function GET(
   request: Request
 ) {
@@ -515,13 +525,7 @@ export async function POST(
         body?.price
       );
 
-    const pricePeriod =
-      body?.pricePeriod
-        ? normalizeText(
-            body.pricePeriod,
-            50
-          )
-        : null;
+    const pricePeriod = toPricePeriod(body?.pricePeriod);
 
     const categoryId =
       typeof body?.categoryId ===
@@ -815,13 +819,7 @@ export async function PUT(
       body?.pricePeriod !==
       undefined
     ) {
-      updateData.price_period =
-        body.pricePeriod
-          ? normalizeText(
-              body.pricePeriod,
-              50
-            )
-          : null;
+      updateData.price_period = toPricePeriod(body.pricePeriod);
     }
 
     if (

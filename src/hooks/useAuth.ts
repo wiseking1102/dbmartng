@@ -354,6 +354,12 @@ export function useAuth() {
       delete roleCacheRef.current[user.id];
     }
 
+      // Allowlisted co-founders become admins on any sign-in (best-effort).
+      try {
+        await fetch("/api/auth/promote", { method: "POST" });
+        delete roleCacheRef.current[user.id];
+      } catch {}
+
       /*
        * Resolve the role with retries.
        */
@@ -536,6 +542,10 @@ export function useAuth() {
         });
       }
 
+      try {
+        await fetch("/api/auth/promote", { method: "POST" });
+        delete roleCacheRef.current[data.user.id];
+      } catch {}
       const role = await resolveRole(data.user);
 
       setState({

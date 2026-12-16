@@ -182,13 +182,7 @@ export async function POST(request: Request) {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (!user) {
-      return NextResponse.json(
-        { error: "Authentication required" },
-        { status: 401 }
-      );
-    }
-
+    // Anonymous visitors count as views too (no buyer id is stored for them).
     const admin = createAdminClient();
 
     const ip = getClientIp(request);
@@ -214,7 +208,7 @@ export async function POST(request: Request) {
 
     const { data: vendorRow } = await admin
       .from("vendor_profiles")
-      .select("id")
+      .select("id, user_id")
       .eq("id", vendorId)
       .maybeSingle();
 
@@ -223,6 +217,11 @@ export async function POST(request: Request) {
         { error: "Vendor not found" },
         { status: 404 }
       );
+    }
+
+    // A vendor viewing their own profile is not a view.
+    if (user && (vendorRow as unknown as { user_id: string }).user_id === user.id) {
+      return NextResponse.json({ success: true, skipped: true });
     }
 
     /* The activity feed stores actor identity as name/role; the
@@ -235,7 +234,7 @@ export async function POST(request: Request) {
         target_type: "vendor_profile",
         target_url: `/vendors`,
         metadata: {
-          buyer_id: user.id,
+          ...(user ? { buyer_id: user.id } : {}),
           vendor_id: vendorId,
         },
       } as unknown as never);

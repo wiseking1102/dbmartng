@@ -84,41 +84,27 @@ export async function GET(request: Request) {
 
     const conversations = Array.from(byOtherUser.values());
 
-    // Enrich vendor info for display
-    const vendorIds = [
-      ...new Set(
-        conversations
-          .map((c) => c.vendor_id)
-          .filter((id): id is string => !!id)
-      ),
-    ];
-
-    if (vendorIds.length > 0) {
+    // Enrich with the other party's business (by user id), and buyer names
+    const otherIds = conversations.map((c) => c.id);
+    if (otherIds.length > 0) {
       const { data: vendorsData } = await adminClient
         .from("vendor_profiles")
         .select("id, business_name, slug, logo_url, user_id")
-        .in("id", vendorIds);
-
-      const vendors =
-        (vendorsData as unknown as
-          | {
-              id: string;
-              business_name: string;
-              slug: string;
-              logo_url: string | null;
-              user_id: string;
-            }[]
-          | null) || [];
-
-      const vendorByUserId = new Map(vendors.map((v) => [v.user_id, v]));
-
+        .in("user_id", otherIds);
+      const vendorByUserId = new Map(
+        ((vendorsData as { id: string; business_name: string; slug: string; logo_url: string | null; user_id: string }[] | null) || []).map((v) => [v.user_id, v])
+      );
+      const { data: usersData } = await adminClient.from("users").select("id, full_name").in("id", otherIds);
+      const nameById = new Map(((usersData as { id: string; full_name: string | null }[] | null) || []).map((u) => [u.id, u.full_name]));
       for (const convo of conversations) {
         const vendor = vendorByUserId.get(convo.id);
-
         if (vendor) {
+          convo.vendor_id = vendor.id;
           convo.vendor_name = vendor.business_name;
           convo.vendor_slug = vendor.slug;
           convo.vendor_logo = vendor.logo_url;
+        } else {
+          convo.vendor_name = nameById.get(convo.id) || "User";
         }
       }
     }

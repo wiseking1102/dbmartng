@@ -18,6 +18,8 @@ import {
 import { whatsappDeepLink } from "@/lib/utils";
 import { LocalBusinessJsonLd } from "@/components/seo/JsonLd";
 import ReviewForm from "@/components/vendor/ReviewForm";
+import ProfileViewTracker from "@/components/vendor/ProfileViewTracker";
+import ReportVendor from "@/components/vendor/ReportVendor";
 import { VendorProfileAnimations } from "@/components/animations/VendorProfileAnimations";
 import StaggerEntrance from "@/components/animations/StaggerEntrance";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -585,7 +587,9 @@ export default async function VendorProfilePage({
                         Reviews ({reviewCount})
                       </h2>
 
+                      <ProfileViewTracker vendorId={vendor.id} />
                       <ReviewForm vendorId={vendor.id} />
+                      <ReportVendor vendorId={vendor.id} />
 
                       {reviews.length === 0 ? (
                         <div className="glass rounded-xl p-6 text-center">
