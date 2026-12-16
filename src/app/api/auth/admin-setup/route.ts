@@ -54,6 +54,9 @@ export async function POST(request: Request) {
       );
     }
 
+    if (allowlistEntry.claimed && (allowlistEntry as any).linked_user_id === userId) {
+      return NextResponse.json({ success: true, message: "Already an admin" });
+    }
     if (allowlistEntry.claimed) {
       return NextResponse.json(
         { error: "Admin identifier already claimed" },

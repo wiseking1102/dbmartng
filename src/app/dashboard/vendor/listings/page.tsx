@@ -107,6 +107,15 @@ function statusClass(status: ListingStatus) {
   }
 }
 
+const PERIOD_LABELS: Record<string, string> = {
+  hour: "per hour",
+  day: "per day",
+  week: "per week",
+  month: "per month",
+  year: "per year",
+  one_time: "one-time",
+};
+
 export default function VendorListingsPage() {
   const { user, role, loading: authLoading } = useAuth();
 
@@ -126,6 +135,21 @@ export default function VendorListingsPage() {
   );
 
   const [showModal, setShowModal] = useState(false);
+
+  // Lock page scroll and close on Escape while the dialog is open
+  useEffect(() => {
+    if (!showModal) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowModal(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [showModal]);
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
 
@@ -342,7 +366,7 @@ export default function VendorListingsPage() {
         listing.price === null || listing.price === undefined
           ? ""
           : String(listing.price),
-      pricePeriod: listing.price_period ?? "",
+      pricePeriod: listing.price_period && listing.price_period in PERIOD_LABELS ? listing.price_period : "",
       categoryId: listing.category_id ?? "",
       isService: Boolean(listing.is_service),
       tags: (listing.tags ?? []).join(", "),
@@ -746,7 +770,7 @@ export default function VendorListingsPage() {
 
                       {listing.price_period && (
                         <span className="text-gray-500">
-                          {listing.price_period}
+                          {PERIOD_LABELS[listing.price_period] ?? listing.price_period}
                         </span>
                       )}
 
@@ -807,12 +831,15 @@ export default function VendorListingsPage() {
 
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !saving) closeModal();
+          }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="listing-modal-title"
         >
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+          <div className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl">
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-200 bg-white px-5 py-4 sm:px-6">
               <div>
                 <h2
@@ -998,12 +1025,12 @@ export default function VendorListingsPage() {
                     className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm outline-none focus:border-black focus:ring-2 focus:ring-black/10"
                   >
                     <option value="">One-time / not specified</option>
-                    <option value="per hour">Per hour</option>
-                    <option value="per day">Per day</option>
-                    <option value="per week">Per week</option>
-                    <option value="per month">Per month</option>
-                    <option value="per project">Per project</option>
-                    <option value="per item">Per item</option>
+                    <option value="hour">Per hour</option>
+                    <option value="day">Per day</option>
+                    <option value="week">Per week</option>
+                    <option value="month">Per month</option>
+                    <option value="year">Per year</option>
+                    <option value="one_time">One-time</option>
                   </select>
                 </div>
               </div>

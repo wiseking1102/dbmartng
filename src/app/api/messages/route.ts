@@ -129,6 +129,7 @@ export async function POST(request: Request) {
           type: "new_message",
           title: "New message",
           body: `You have a new inquiry about ${vendor.business_name}.`,
+          payload: { url: "/dashboard/vendor/messages" },
         } as never);
       } catch {
         // non-fatal
@@ -182,12 +183,15 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Failed to send message" }, { status: 500 });
       }
 
+      const { data: otherRow } = await adminClient.from("users").select("role").eq("id", otherUserId).maybeSingle();
+      const replyTargetRole = otherRow?.role === "vendor" ? "vendor" : "buyer";
       try {
         await adminClient.from("notifications").insert({
           user_id: otherUserId,
           type: "new_message",
           title: "New message",
           body: "You have a new message.",
+          payload: { url: `/dashboard/${replyTargetRole}/messages` },
         } as never);
       } catch {
         // non-fatal
@@ -244,6 +248,16 @@ export async function GET(request: Request) {
     }
 
     const rows = (data as unknown as Record<string, unknown>[] | null) || [];
+
+    // Opening a thread marks what the other person sent as read.
+    if (rows.some((r) => r.receiver_id === user.id && r.is_read === false)) {
+      await adminClient
+        .from("messages")
+        .update({ is_read: true } as never)
+        .eq("receiver_id", user.id)
+        .eq("sender_id", otherUserId)
+        .eq("is_read", false);
+    }
 
     const messages = rows.map((row) => ({
       id: row.id as string,

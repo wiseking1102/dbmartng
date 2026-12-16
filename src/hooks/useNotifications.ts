@@ -23,7 +23,7 @@ interface UseNotificationsOptions {
 export function useNotifications({ userId, enabled = true }: UseNotificationsOptions) {
   const supabase = useRef(createClient());
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,7 +61,7 @@ export function useNotifications({ userId, enabled = true }: UseNotificationsOpt
     if (!enabled || !userId) return;
 
     const channel = supabase.current
-      .channel("notifications-realtime")
+      .channel(`notifications-${userId}`)
       .on(
         "postgres_changes",
         {
@@ -73,8 +73,9 @@ export function useNotifications({ userId, enabled = true }: UseNotificationsOpt
         (payload: RealtimePostgresChangesPayload<Notification>) => {
           const newNotification = payload.new as Notification;
           if (newNotification) {
-            setNotifications((prev) => [newNotification, ...prev]);
-            setUnreadCount((prev) => prev + 1);
+            setNotifications((prev) =>
+              prev.some((n) => n.id === newNotification.id) ? prev : [newNotification, ...prev]
+            );
           }
         }
       )
@@ -93,10 +94,6 @@ export function useNotifications({ userId, enabled = true }: UseNotificationsOpt
               prev.map((n) =>
                 n.id === updatedNotification.id ? updatedNotification : n
               )
-            );
-            setUnreadCount(
-              (prev) =>
-                prev + (updatedNotification.read_at ? -1 : 1)
             );
           }
         }
@@ -158,6 +155,8 @@ export function useNotifications({ userId, enabled = true }: UseNotificationsOpt
     setNotifications([]);
     setUnreadCount(0);
   }, []);
+
+  const unreadCount = notifications.filter((n) => !n.read_at).length;
 
   return {
     notifications,

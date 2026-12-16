@@ -89,6 +89,17 @@ export async function GET(request: Request) {
     }
   }
 
+  // Allowlisted co-founders/admins become admins on any sign-in method.
+  if (userRole !== "admin") {
+    const { promoteIfAllowlisted } = await import("@/lib/auth/allowlist");
+    if (await promoteIfAllowlisted(user)) userRole = "admin";
+  }
+  if (userRole === "admin" && (!next || !next.startsWith("/dashboard/admin"))) {
+    if (!next || next.startsWith("/dashboard/vendor") || next.startsWith("/onboarding")) {
+      return NextResponse.redirect(`${origin}/dashboard/admin`);
+    }
+  }
+
   // Password reset and deep links go straight to their destination.
   if (next) {
     return NextResponse.redirect(`${origin}${next}`);

@@ -126,6 +126,13 @@ export async function GET(request: Request) {
       }
     }
 
+    // End expired spotlight (sponsored) placements
+    await (adminClient as any)
+      .from("vendor_profiles")
+      .update({ is_sponsored: false })
+      .eq("is_sponsored", true)
+      .lt("sponsored_until", new Date().toISOString());
+
     return NextResponse.json({
       status: "ok",
       timestamp: new Date().toISOString(),

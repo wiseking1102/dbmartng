@@ -22,6 +22,7 @@ const modules = [
   { href: "categories", label: "Categories", hint: "Categories and subcategories", icon: Package },
   { href: "listings", label: "Listings", hint: "Review products and services", icon: Package },
   { href: "payments", label: "Manual payments", hint: "Approve bank and OPay transfers", icon: CreditCard },
+  { href: "subscriptions", label: "Subscriptions", hint: "Vendor plans and revenue", icon: CreditCard },
   { href: "reports", label: "Reports and disputes", hint: "Complaints from buyers", icon: Flag },
   { href: "badges", label: "Badges", hint: "Grant and remove badges", icon: BadgeCheck },
   { href: "ads", label: "Ads and sponsorship", hint: "Ad requests and company ads", icon: Megaphone },

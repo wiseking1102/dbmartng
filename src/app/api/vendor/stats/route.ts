@@ -116,8 +116,7 @@ export async function GET(request: Request) {
       .from("social_activities")
       .select("id", { count: "exact", head: true })
       .eq("activity_type", "profile_view")
-      .eq("metadata->>vendor_id", vendor.id)
-      .is("metadata->>buyer_id", "not, null");
+      .eq("metadata->>vendor_id", vendor.id);
 
     /* Subscription state from the vendor profile + subscriptions. */
     const { data: subscriptionRow } = await admin
