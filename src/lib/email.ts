@@ -125,20 +125,29 @@ export async function sendBatchEmails(params: SendBatchParams): Promise<{ succes
   return { success: failed === 0, sent, failed };
 }
 
-/** Shared branded wrapper for every transactional email. */
-export function layout(opts: { title: string; body: string; cta?: { label: string; path: string }; tone?: "default" | "alert" }) {
+/** Shared branded wrapper for every transactional email (matches the Supabase auth templates). */
+export function layout(opts: { title: string; body: string; cta?: { label: string; path: string }; tone?: "default" | "alert"; preheader?: string }) {
   const accent = opts.tone === "alert" ? "#c53030" : "#0a1f3d";
   const button = opts.cta
-    ? `<p style="margin:24px 0 0"><a href="${SITE_URL}${opts.cta.path}" style="display:inline-block;background:#d4a017;color:#fff;font-weight:700;text-decoration:none;padding:13px 26px;border-radius:999px">${esc(opts.cta.label)}</a></p>`
+    ? `<p style="margin:26px 0 0"><a href="${SITE_URL}${opts.cta.path}" style="display:inline-block;background:#e0b52f;color:#0a1f3d;font-weight:700;font-size:15px;text-decoration:none;padding:14px 30px;border-radius:999px">${esc(opts.cta.label)}</a></p>`
     : "";
-  return `<div style="background:#f6f5f1;padding:28px 12px;font-family:Arial,Helvetica,sans-serif">
-  <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:16px;padding:32px">
-    <a href="${SITE_URL}" style="font-size:20px;font-weight:800;color:#111;text-decoration:none">DBMart <span style="color:#d4a017">NG</span></a>
-    <h1 style="font-size:20px;color:${accent};margin:22px 0 10px">${esc(opts.title)}</h1>
-    <div style="font-size:15px;line-height:1.6;color:#444">${opts.body}</div>
-    ${button}
-    <p style="font-size:12px;color:#999;margin:28px 0 0">You're getting this because of activity on your DBMart account. Questions? Reply to this email or visit <a href="${SITE_URL}/contact" style="color:#999">${SITE_URL.replace("https://", "")}/contact</a>.</p>
-  </div>
+  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(opts.preheader || opts.title)}</div>
+<div style="background:#f1efe8;padding:28px 12px;font-family:'Segoe UI',Arial,Helvetica,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden">
+    <tr><td style="background:#0a1f3d;padding:22px 32px">
+      <a href="${SITE_URL}" style="font-size:22px;font-weight:800;color:#ffffff;text-decoration:none">DBMart <span style="color:#e0b52f">NG</span></a>
+      <div style="font-size:12px;color:#aab6c8;margin-top:2px">Nigeria's business directory and marketplace</div>
+    </td></tr>
+    <tr><td style="padding:34px 32px 10px">
+      <h1 style="font-size:22px;line-height:1.3;color:${accent};margin:0 0 12px">${esc(opts.title)}</h1>
+      <div style="font-size:15px;line-height:1.65;color:#4a5568">${opts.body}</div>
+      ${button}
+    </td></tr>
+    <tr><td style="padding:26px 32px 30px">
+      <p style="margin:0;font-size:12px;line-height:1.6;color:#a0aec0">You're getting this because of activity on your DBMart account. Need help? Reply to this email or visit <a href="${SITE_URL}/contact" style="color:#a0aec0">${SITE_URL.replace("https://", "")}/contact</a>.</p>
+      <p style="margin:14px 0 0;font-size:12px;color:#a0aec0">DBMart NG · Asaba, Delta State, Nigeria</p>
+    </td></tr>
+  </table>
 </div>`;
 }
 
