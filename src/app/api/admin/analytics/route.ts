@@ -1,3 +1,4 @@
+import { getProPrice } from "@/lib/platform-settings";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
@@ -87,9 +88,9 @@ export async function GET(request: Request) {
     const newVendorsThisWeek = newVendorRows.count ?? 0;
     const newListingsThisWeek = newListingRows.count ?? 0;
 
-    // Estimate only: active subscriptions at the NGN 5,000 monthly Pro price.
+    // Estimate only: active subscriptions at the current monthly Pro price.
     const proVendorCount = proSubscriptions;
-    const monthlyEstimateNaira = proVendorCount * 5000;
+    const monthlyEstimateNaira = proVendorCount * (await getProPrice());
 
     const { data: categoryData } = await supabase
       .from("vendor_profiles")

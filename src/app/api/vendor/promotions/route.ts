@@ -1,3 +1,4 @@
+import { getPromoPrices } from "@/lib/platform-settings";
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -166,13 +167,9 @@ export async function GET(request: Request) {
   }
 }
 
-const PROMO_PRICES: Record<string, number> = {
-  featured: 5000,
-  sponsored: 10000,
-  banner: 25000,
-};
 
 export async function POST(request: Request) {
+  const PROMO_PRICES = await getPromoPrices();
   try {
     const supabase = await createServerSupabaseClient();
 

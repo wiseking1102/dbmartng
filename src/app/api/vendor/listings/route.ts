@@ -1,3 +1,4 @@
+import { getFreeListingLimit } from "@/lib/platform-settings";
 import { getRequestUser } from "@/lib/auth/session-user";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -460,7 +461,7 @@ export async function POST(
      * naturally falls back to the free limit.
      */
     if (!isPro) {
-      const FREE_TIER_LISTING_LIMIT = 5;
+      const FREE_TIER_LISTING_LIMIT = await getFreeListingLimit();
 
       const {
         count: listingCount,

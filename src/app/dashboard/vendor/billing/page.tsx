@@ -22,7 +22,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-const PRO_PRICE = 5000;
+const DEFAULT_PRO_PRICE = 5000;
 
 export default function BillingPage() {
   const { user, role, loading: authLoading } = useAuth();
@@ -33,6 +33,13 @@ export default function BillingPage() {
   const [subscription, setSubscription] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [PRO_PRICE, setProPrice] = useState(DEFAULT_PRO_PRICE);
+  useEffect(() => {
+    fetch("/api/public-config", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((c) => { if (typeof c.pro_price === "number") setProPrice(c.pro_price); })
+      .catch(() => {});
+  }, []);
   const [decisionLoading, setDecisionLoading] = useState(false);
   const [syncLoading, setSyncLoading] = useState(false);
 

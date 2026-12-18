@@ -1,3 +1,4 @@
+import { getProPrice } from "@/lib/platform-settings";
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -13,8 +14,6 @@ import { verifyWebhookSignature } from "@/lib/paystack";
  * (Keep in sync with PRO_PRICE_NGN in /api/paystack/subscription
  *  and PRO_PRICE in /api/payments/manual.)
  */
-const PRO_PRICE_NGN = 5000;
-const PRO_AMOUNT_KOBO = PRO_PRICE_NGN * 100;
 
 /**
  * Check if a webhook event has already been processed (idempotency).
@@ -44,6 +43,7 @@ async function markEventProcessed(eventId: string, eventType: string) {
  * Handle charge.success event — subscription or ad payment.
  */
 async function handleChargeSuccess(data: any) {
+  const PRO_AMOUNT_KOBO = (await getProPrice()) * 100;
   const adminClient = createAdminClient();
   const metadata = data.metadata || {};
   const userId = metadata.userId;

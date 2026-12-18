@@ -117,6 +117,13 @@ export default function VendorPromotionsPage() {
   const router = useRouter();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
+  const [prices, setPrices] = useState<Record<string, number>>({});
+  useEffect(() => {
+    fetch("/api/public-config", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((c) => setPrices(c.promo_prices || {}))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!authLoading && (!user || role !== "vendor")) {
@@ -248,7 +255,7 @@ export default function VendorPromotionsPage() {
                     {promo.title}
                   </h3>
                   <p className="text-2xl font-bold text-brand-gold mb-1">
-                    {promo.price}
+                    {prices[promo.type] ? `₦${prices[promo.type].toLocaleString()}` : promo.price}
                     <span className="text-sm text-gray-400 font-normal">
                       {promo.period}
                     </span>

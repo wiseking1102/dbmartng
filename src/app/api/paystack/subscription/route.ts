@@ -1,3 +1,4 @@
+import { getProPrice } from "@/lib/platform-settings";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -14,7 +15,6 @@ const MANUAL_PAYMENT = {
   account_name: "CHINEDU GOODLUCK OBASIOKOLO",
 };
 
-const PRO_PRICE_NGN = 5000;
 
 /**
  * Server-side plan registry.
@@ -138,7 +138,7 @@ async function getAuthenticatedUser(
  * resolves everything server-side from the authenticated
  * session — the URL only hints that manual payment is needed.
  */
-function manualPaymentResponse(reason?: string) {
+function manualPaymentResponse(reason?: string, priceNgn = 5000) {
   const params = new URLSearchParams();
 
   if (reason) {
@@ -159,7 +159,7 @@ function manualPaymentResponse(reason?: string) {
           MANUAL_PAYMENT.account_number,
         account_name:
           MANUAL_PAYMENT.account_name,
-        amount: PRO_PRICE_NGN,
+        amount: priceNgn,
         currency: "NGN",
       },
     },
@@ -171,6 +171,7 @@ function manualPaymentResponse(reason?: string) {
 // POST: Initialize subscription checkout
 // ─────────────────────────────────────────────
 export async function POST(request: Request) {
+  const PRO_PRICE_NGN = await getProPrice();
   try {
     let body: Record<string, unknown> = {};
 
@@ -308,7 +309,7 @@ export async function POST(request: Request) {
       if (!secretKey?.trim()) {
         return manualPaymentResponse(
           "Paystack key is unavailable"
-        );
+        , PRO_PRICE_NGN);
       }
     } catch (error) {
       console.error(
@@ -318,7 +319,7 @@ export async function POST(request: Request) {
 
       return manualPaymentResponse(
         "Paystack configuration unavailable"
-      );
+      , PRO_PRICE_NGN);
     }
 
     const reference =
@@ -373,7 +374,7 @@ export async function POST(request: Request) {
 
       return manualPaymentResponse(
         "Paystack customer lookup failed"
-      );
+      , PRO_PRICE_NGN);
     }
 
     /*
@@ -420,7 +421,7 @@ export async function POST(request: Request) {
 
           return manualPaymentResponse(
             "Paystack customer creation failed"
-          );
+          , PRO_PRICE_NGN);
         }
 
         customerCode =
@@ -433,7 +434,7 @@ export async function POST(request: Request) {
 
         return manualPaymentResponse(
           "Paystack customer creation failed"
-        );
+        , PRO_PRICE_NGN);
       }
     }
 
@@ -515,7 +516,7 @@ export async function POST(request: Request) {
         return manualPaymentResponse(
           transactionData.message ||
             "Paystack payment initialization failed"
-        );
+        , PRO_PRICE_NGN);
       }
     } catch (error) {
       console.error(
@@ -525,7 +526,7 @@ export async function POST(request: Request) {
 
       return manualPaymentResponse(
         "Unable to connect to Paystack"
-      );
+      , PRO_PRICE_NGN);
     }
 
     // No row is written here: the verified webhook activates Pro and creates it.

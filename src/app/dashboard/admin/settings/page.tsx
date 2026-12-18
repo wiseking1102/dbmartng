@@ -94,7 +94,7 @@ const SETTING_DEFS: PlatformSetting[] = [
     valueKey: "mode",
   },
   {
-    key: "sponsored_slots_mode",
+    key: "sponsored_slots_count",
     label: "Sponsored Slots Count",
     description: "Number of sponsored slots when mode is limited",
     category: "Features",
@@ -611,12 +611,12 @@ export default function AdminSettingsPage() {
                                     )}
                                     <input
                                       type="number"
-                                      value={(currentVal as number) || ""}
+                                      value={currentVal === "" ? "" : String(currentVal)}
                                       onChange={(e) =>
                                         handleChange(
                                           def.key,
                                           def.valueKey,
-                                          parseInt(e.target.value) || 0
+                                          e.target.value === "" ? 0 : Math.max(0, parseInt(e.target.value) || 0)
                                         )
                                       }
                                       className="w-32 h-10 px-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold focus:border-transparent text-sm"

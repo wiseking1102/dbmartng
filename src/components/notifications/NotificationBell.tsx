@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
+import { useScrollLock } from "@/lib/useScrollLock";
 import { Bell, CheckCheck, X, Clock, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
@@ -9,6 +11,8 @@ import { formatDistanceToNow } from "date-fns";
 
 interface NotificationBellProps {
   userId: string | null;
+  /** Header is transparent over a dark hero */
+  onDark?: boolean;
 }
 
 const TYPE_ICONS: Record<string, string> = {
@@ -31,7 +35,8 @@ const TYPE_ICONS: Record<string, string> = {
   system_alert: "⚡",
 };
 
-export function NotificationBell({ userId }: NotificationBellProps) {
+export function NotificationBell({ userId, onDark = false }: NotificationBellProps) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -42,7 +47,18 @@ export function NotificationBell({ userId }: NotificationBellProps) {
     loading,
     markAsRead,
     markAllAsRead,
+    refresh,
   } = useNotifications({ userId, enabled: !!userId });
+
+  // Always show fresh data when opened, and re-check quietly while the tab is visible
+  useEffect(() => {
+    if (isOpen) refresh();
+  }, [isOpen, refresh]);
+  useEffect(() => {
+    if (!userId) return;
+    const t = setInterval(() => { if (!document.hidden) refresh(); }, 45000);
+    return () => clearInterval(t);
+  }, [userId, refresh]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -56,17 +72,20 @@ export function NotificationBell({ userId }: NotificationBellProps) {
         setIsOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () => document.removeEventListener("pointerdown", handleClickOutside);
   }, []);
 
   // Full-screen sheet on phones: lock page scroll while open
+  const [isPhone, setIsPhone] = useState(false);
   useEffect(() => {
-    if (!isOpen) return;
-    const prev = document.body.style.overflow;
-    if (window.matchMedia("(max-width: 639px)").matches) document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, [isOpen]);
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsPhone(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  useScrollLock(isOpen && isPhone);
 
   // Close dropdown on Escape
   useEffect(() => {
@@ -90,13 +109,13 @@ export function NotificationBell({ userId }: NotificationBellProps) {
       vendor_approved: "/dashboard/vendor",
       vendor_rejected: "/dashboard/vendor/settings",
       subscription_activated: "/dashboard/vendor/subscription",
-      new_message: "/dashboard/vendor/messages",
+      new_message: "/dashboard/buyer/messages",
       vendor_complaint: "/dashboard/admin/reports",
       saved_search_match: "/dashboard/buyer/searches",
     };
     const target = (notification.payload?.url as string | undefined) || byType[notification.type];
     if (typeof target === "string" && target.startsWith("/") && !target.startsWith("//")) {
-      window.location.href = target;
+      router.push(target);
     }
     setIsOpen(false);
   };
@@ -106,7 +125,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
       {/* Bell Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-lg text-gray-500 hover:text-brand-navy hover:bg-gray-100 transition-all"
+        className={cn("press relative grid h-10 w-10 place-items-center rounded-full transition-colors", onDark ? "text-white hover:bg-white/10" : "text-gray-500 hover:text-brand-navy hover:bg-gray-100")}
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
       >
         <Bell className="h-5 w-5" />
@@ -127,7 +146,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
         >
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <div>
+            <div className="mr-auto">
               <h3 className="font-bold text-brand-navy text-sm">Notifications</h3>
               {unreadCount > 0 && (
                 <p className="text-xs text-gray-400">{unreadCount} unread</p>
@@ -137,7 +156,7 @@ export function NotificationBell({ userId }: NotificationBellProps) {
             {unreadCount > 0 && (
               <button
                 onClick={markAllAsRead}
-                className="flex items-center gap-1 text-xs font-semibold text-brand-navy hover:text-brand-gold transition-colors"
+                className="flex items-center gap-1 px-2 py-2 text-xs font-semibold text-brand-navy hover:text-brand-gold transition-colors"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
                 Mark all read
