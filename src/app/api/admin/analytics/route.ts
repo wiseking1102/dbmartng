@@ -152,10 +152,11 @@ export async function GET(request: Request) {
           newVendorsThisWeek,
           newListingsThisWeek,
         },
-        revenue: {
-          monthlyEstimateNaira,
-          proVendorCount,
-        },
+        // Money figures are for full admins only; sub-admins get a hidden marker.
+        revenue:
+          admin.role === "admin"
+            ? { monthlyEstimateNaira, proVendorCount }
+            : { monthlyEstimateNaira: 0, proVendorCount: 0, hidden: true },
         categories,
       },
     });

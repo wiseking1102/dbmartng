@@ -1,6 +1,8 @@
 import { GoogleGenerativeAI, SchemaType, type FunctionDeclaration } from "@google/generative-ai";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
+import { getProPrice, getFreeListingLimit } from "@/lib/platform-settings";
 
 async function aiSetting(key: string, field: string): Promise<string> {
   try {
@@ -12,7 +14,7 @@ async function aiSetting(key: string, field: string): Promise<string> {
   }
 }
 
-const SYSTEM_PROMPT = `You are DBAssist, the helpful AI assistant for DBMartNG — Nigeria's premier business directory and marketplace.
+const buildPrompt = (proPrice: number, freeLimit: number) => `You are DBAssist, the helpful AI assistant for DBMartNG — Nigeria's premier business directory and marketplace.
 
 ## Your role
 - Answer questions about how DBMartNG works (pricing, becoming a vendor, contacting vendors, subscription plans, etc.)
@@ -22,7 +24,7 @@ const SYSTEM_PROMPT = `You are DBAssist, the helpful AI assistant for DBMartNG �
 
 ## Key facts about DBMartNG
 - DBMartNG is a Nigerian-first multivendor business directory and marketplace at dbmart.ng
-- **Pricing:** Free tier (up to 5 listings, basic profile). Pro tier (₦5,000/month — unlimited listings, analytics, messaging, ad eligibility). New vendors get a 30-day full-access trial, no card required.
+- **Pricing:** Free tier (up to ${freeLimit} listings, basic profile). Pro tier (₦${proPrice.toLocaleString("en-NG")}/month — unlimited listings, analytics, messaging, ad eligibility). New vendors get a 30-day full-access trial, no card required.
 - **How it works for buyers:** Browse vendors by category, search for specific businesses, view profiles with product/service listings, reviews, ratings, "Open Now" indicator, and contact info. Buyer signup is optional for browsing.
 - **How it works for vendors:** Sign up → complete onboarding (business info, category, contact, phone verification) → list products/services → listings enter pending_review → admin approves → profile goes live
 - **Contact options:** WhatsApp (wa.me deep link with pre-typed message), email, phone, in-site messaging
@@ -149,7 +151,12 @@ async function searchVendors(params: {
 
 export async function POST(request: Request) {
   try {
-    const { message, history } = await request.json();
+    const allowed = await consumeRateLimit(getClientIp(request), "ai_chat", 20, 10);
+    if (!allowed) {
+      return NextResponse.json({ error: "Too many messages. Please wait a few minutes." }, { status: 429 });
+    }
+    const { message: rawMessage, history } = await request.json();
+    const message = typeof rawMessage === "string" ? rawMessage.slice(0, 1000) : rawMessage;
 
     if (!message || typeof message !== "string") {
       return NextResponse.json(
@@ -173,7 +180,7 @@ export async function POST(request: Request) {
 
     const model = genAI.getGenerativeModel({
       model: modelName,
-      systemInstruction: SYSTEM_PROMPT,
+      systemInstruction: buildPrompt(await getProPrice(), await getFreeListingLimit()),
       tools: [
         {
           functionDeclarations: [SEARCH_VENDORS_FUNC],

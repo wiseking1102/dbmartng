@@ -26,7 +26,7 @@ const MORE: TabItem[] = [
   { href: `${B}/sub-admins`, label: "Sub-admins", icon: Shield },
   { href: `${B}/settings`, label: "Settings", icon: Settings },
 ];
-const FULL_ADMIN_ONLY = new Set([`${B}/sub-admins`, `${B}/settings`]);
+const FULL_ADMIN_ONLY = new Set([`${B}/sub-admins`, `${B}/settings`, `${B}/subscriptions`]);
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { role } = useAuth();

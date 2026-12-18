@@ -40,6 +40,7 @@ interface AnalyticsData {
   revenue: {
     monthlyEstimateNaira: number;
     proVendorCount: number;
+    hidden?: boolean;
   };
   categories: { name: string; count: number }[];
 }
@@ -113,7 +114,7 @@ export default function AdminAnalyticsPage() {
         {
           label: "Pro Subscriptions",
           value: data.overview.proSubscriptions.toLocaleString(),
-          change: `${data.revenue.monthlyEstimateNaira.toLocaleString()} NGN/mo`,
+          change: data.revenue.hidden ? "" : `${data.revenue.monthlyEstimateNaira.toLocaleString()} NGN/mo`,
           icon: CreditCard,
           trend: "up",
         },
@@ -238,7 +239,8 @@ export default function AdminAnalyticsPage() {
                     </div>
                   </div>
 
-                  {/* Revenue */}
+                  {/* Revenue (full admins only) */}
+                  {!data.revenue.hidden && (
                   <div className="glass rounded-2xl p-6">
                     <div className="flex items-center gap-3 mb-4">
                       <div className="w-10 h-10 rounded-xl bg-accent-success/5 flex items-center justify-center">
@@ -276,6 +278,7 @@ export default function AdminAnalyticsPage() {
                       </div>
                     </div>
                   </div>
+                  )}
                 </div>
 
                 {/* Category Breakdown */}
