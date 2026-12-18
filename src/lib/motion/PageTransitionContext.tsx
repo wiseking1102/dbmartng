@@ -46,32 +46,12 @@ export function PageTransitionProvider({
   const prefersReduced = useReducedMotion();
   const pathname = usePathname();
 
-  // Entrance animation – re-triggers on every route change (per-page)
+  // No entrance animation here: a transform left on this wrapper traps every
+  // position:fixed child (headers, modals) inside it. app/template.tsx already
+  // fades each page in with CSS. Just make sure a previous exit never leaves it hidden.
   useEffect(() => {
-    if (prefersReduced) return;
-    if (!container.current) return;
-
-    // Kill any running entrance timeline
-    entranceTl.current?.kill();
-
-    // Reset opacity in case a previous exit animation hid the container
-    gsap.set(container.current, { clearProps: "all" });
-
-    entranceTl.current = gsap.timeline();
-    entranceTl.current
-      .set(container.current, { autoAlpha: 0, y: 12, scale: 0.98 })
-      .to(container.current, {
-        autoAlpha: 1,
-        y: 0,
-        scale: 1,
-        duration: 0.4,
-        ease: "power2.out",
-      });
-
-    return () => {
-      entranceTl.current?.kill();
-    };
-  }, [pathname, prefersReduced]);
+    if (container.current) gsap.set(container.current, { clearProps: "all" });
+  }, [pathname]);
 
   const playExit = useCallback(async (): Promise<void> => {
     if (prefersReduced) return;

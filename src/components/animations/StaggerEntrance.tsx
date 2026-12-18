@@ -54,7 +54,7 @@ export default function StaggerEntrance({
         duration,
         stagger,
         ease: "power2.out",
-        clearProps: "transform,opacity,visibility",
+        clearProps: "transform",
       });
     },
     { scope: containerRef, dependencies: [prefersReduced, stagger, duration, y] }
