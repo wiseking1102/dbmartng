@@ -292,10 +292,7 @@
   }
 }
 
-/* ─── Staggered Entrance ─── */
-.stagger-entrance > * {
-  opacity: 0;
-}
+/* ─── Staggered Entrance ─── (hidden/revealed by GSAP only; never hide with CSS) */
 
 /* ─── 3D Card Effect (JS-less) ─── */
 .perspective-group {
@@ -451,3 +448,5 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { box-shadow: 
 @media (prefers-reduced-motion: reduce) {
   .glass-pill { transition: none; }
 }
+
+body[data-overlay] .glass-bar { display: none; }

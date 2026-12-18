@@ -20,7 +20,23 @@ export default function GlassTabBar({ tabs, more }: { tabs: TabItem[]; more: Tab
   const [sheet, setSheet] = useState(false);
   useEffect(() => setMounted(true), []);
   useEffect(() => setSheet(false), [pathname]);
-  useScrollLock(sheet);
+
+  // Hide while the on-screen keyboard is up (typing in a field).
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isField = (t: EventTarget | null) =>
+      t instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) &&
+      !["checkbox", "radio", "button", "submit", "range", "file"].includes((t as HTMLInputElement).type);
+    const on = (e: FocusEvent) => isField(e.target) && setTyping(true);
+    const off = () => setTyping(false);
+    document.addEventListener("focusin", on);
+    document.addEventListener("focusout", off);
+    return () => {
+      document.removeEventListener("focusin", on);
+      document.removeEventListener("focusout", off);
+    };
+  }, []);
+  useScrollLock(sheet, false);
 
   const isActive = (href: string, exact = false) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
@@ -33,10 +49,12 @@ export default function GlassTabBar({ tabs, more }: { tabs: TabItem[]; more: Tab
   })();
   const count = tabs.length + 1;
 
-  if (!mounted) return null;
+  // Full-screen working pages (chat threads, new-listing form) get the whole screen.
+  const hiddenRoute = /\/messages(\/|$)|\/listings\/new(\/|$)|\/edit(\/|$)/.test(pathname);
+  if (!mounted || hiddenRoute) return null;
 
   return createPortal(
-    <div className="md:hidden">
+    <div className={`md:hidden ${typing ? "hidden" : ""}`}>
       {sheet && (
         <div className="fixed inset-0 z-[60]" onClick={() => setSheet(false)}>
           <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
