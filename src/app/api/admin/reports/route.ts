@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
@@ -208,6 +209,17 @@ export async function PATCH(request: Request) {
       old_value: { status: complaint.status },
       new_value: { status: newStatus, reason: (action === "dismiss" && reason) ? reason : undefined },
     } as never);
+
+    // Keep the reporter informed. (The vendor is only told if action is taken elsewhere.)
+    const buyerId = (existing as unknown as { buyer_id?: string }).buyer_id;
+    const buyerCopy: Record<string, { t: string; b: string }> = {
+      investigating: { t: "We're looking into your report", b: "An admin has started investigating the vendor you reported. We'll update you when it's resolved." },
+      resolved: { t: "Your report was resolved", b: "Thanks for reporting. We reviewed the vendor and took action where needed." },
+      dismissed: { t: "Update on your report", b: "We reviewed your report and found no violation at this time." + (reason ? ` Note from admin: ${reason}` : "") },
+    };
+    if (buyerId && buyerCopy[newStatus]) {
+      await notify({ userId: buyerId, type: "complaint_update", title: buyerCopy[newStatus].t, body: buyerCopy[newStatus].b, url: "/dashboard/buyer" });
+    }
 
     return NextResponse.json({
       success: true,

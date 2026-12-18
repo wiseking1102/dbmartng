@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notify } from "@/lib/notify";
+import { sendVendorReminders } from "@/lib/reminders";
 
 export async function GET(request: Request) {
   try {
@@ -45,6 +47,16 @@ export async function GET(request: Request) {
           .update({ subscription_status: "free" } as never)
           .eq("user_id", sub.user_id);
 
+        await notify({
+          userId: sub.user_id,
+          type: "pro_expired",
+          title: "Your Pro plan has ended",
+          body: "Your Pro plan expired and your account moved to the free plan. Renew any time to get your Pro features back.",
+          url: "/dashboard/vendor/billing",
+          ctaLabel: "Renew Pro",
+          tone: "alert",
+        });
+
         await adminClient.from("system_alerts").insert({
           source: "subscription_expiry_cron",
           error_detail: `Pro subscription expired for vendor ${sub.vendor_id} (user ${sub.user_id}) — period ended ${sub.current_period_end}`,
@@ -53,6 +65,13 @@ export async function GET(request: Request) {
       }
 
       console.log(`Expired ${expiredSubs.length} Pro subscription(s).`);
+    }
+
+    try {
+      const sent = await sendVendorReminders();
+      if (sent.trial || sent.pro) console.log("Vendor reminders sent:", sent);
+    } catch (e) {
+      console.error("Vendor reminders failed:", e);
     }
 
     interface SubItem {

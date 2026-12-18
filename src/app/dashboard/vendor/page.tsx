@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 interface VendorStats {
+  completeness?: { percent: number; missing: string[] };
   profileViews: number;
   listingViews: number;
   totalListings: number;
@@ -362,23 +363,41 @@ export default function VendorDashboardPage() {
               ))}
             </div>
 
-            {/* Profile Completion CTA */}
-            <div className="glass rounded-2xl p-8 text-center bg-gradient-to-br from-brand-navy/5 to-brand-gold/5">
-              <h2 className="text-xl sm:text-2xl font-bold text-brand-navy font-display mb-3">
-                Complete Your Profile
-              </h2>
-
-              <p className="text-gray-600 mb-6 max-w-lg mx-auto">
-                A complete profile gets 3x more views. Add your logo, cover
-                image, business hours, and social links.
-              </p>
-
-              <Link href="/dashboard/vendor/settings">
-                <Button variant="primary" size="lg">
-                  <Settings className="h-5 w-5" />
-                  Edit Profile
-                </Button>
-              </Link>
+            {/* Profile completeness */}
+            <div className="glass rounded-2xl p-6 sm:p-8 bg-gradient-to-br from-brand-navy/5 to-brand-gold/5">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-xl font-bold text-brand-navy font-display">
+                  {stats?.completeness?.percent === 100 ? "Your profile is complete" : "Complete your profile"}
+                </h2>
+                <span className="text-2xl font-extrabold text-brand-gold">{stats?.completeness?.percent ?? 0}%</span>
+              </div>
+              <div className="mb-4 h-2.5 overflow-hidden rounded-full bg-gray-200">
+                <div
+                  className="h-full rounded-full bg-brand-gold transition-all duration-700"
+                  style={{ width: `${stats?.completeness?.percent ?? 0}%` }}
+                />
+              </div>
+              {stats?.completeness?.missing?.length ? (
+                <>
+                  <p className="mb-3 text-sm text-gray-600">Complete profiles get more views and more messages. Next up:</p>
+                  <ul className="mb-5 space-y-1.5 text-sm text-gray-700">
+                    {stats.completeness.missing.slice(0, 4).map((m) => (
+                      <li key={m} className="flex items-center gap-2">
+                        <span className="h-1.5 w-1.5 rounded-full bg-brand-gold" />
+                        {m}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href="/dashboard/vendor/settings">
+                    <Button variant="primary" size="lg">
+                      <Settings className="h-5 w-5" />
+                      Edit profile
+                    </Button>
+                  </Link>
+                </>
+              ) : (
+                <p className="text-sm text-gray-600">Nothing missing. Keep your listings fresh to stay on top.</p>
+              )}
             </div>
           </StaggerEntrance>
         </div>
