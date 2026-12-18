@@ -178,13 +178,13 @@ function AuthForm() {
       const allowlistCheck = await checkAdminAllowlist(email);
       if (allowlistCheck.detected && !allowlistCheck.claimed) {
         setSuccess("Admin identifier detected. Sending verification code to your email...");
-        const { error: otpError } = await supabase.auth.signInWithOtp({
-          email,
-          options: {
-            shouldCreateUser: true,
-          },
+        const codeRes = await fetch("/api/auth/send-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
         });
-        if (otpError) throw otpError;
+        const codeJson = await codeRes.json().catch(() => ({}));
+        if (!codeRes.ok) throw new Error(codeJson.error || "Could not send the code");
         setShowOTP(true);
         setSuccess("Verification code sent to your email. Please check your inbox.");
         setDetectedAdmin({ identifier: email, claimed: false });
