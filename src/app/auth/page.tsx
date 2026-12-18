@@ -221,6 +221,14 @@ function AuthForm() {
       if (verifyError) throw verifyError;
 
       if (data.user) {
+        // Allowlisted people become admins straight from their verified session.
+        const promoted = await fetch("/api/auth/promote", { method: "POST" })
+          .then((r) => r.json())
+          .catch(() => ({ admin: false }));
+        if (promoted.admin) {
+          router.push("/dashboard/admin");
+          return;
+        }
         const response = await fetch("/api/auth/admin-setup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },

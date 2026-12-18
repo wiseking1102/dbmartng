@@ -11,10 +11,6 @@ export async function GET(request: Request) {
       ? rawNext
       : null;
 
-  if (!code) {
-    return NextResponse.redirect(`${origin}/auth?error=no_code`);
-  }
-
   const cookieStore = await cookies();
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -37,7 +33,10 @@ export async function GET(request: Request) {
     }
   );
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  // Email links verified by /api/auth/confirm arrive with a session and no code.
+  const { error } = code
+    ? await supabase.auth.exchangeCodeForSession(code)
+    : await supabase.auth.getUser().then((r) => ({ error: r.error }));
 
   if (error) {
     console.error("OAuth callback error:", error);
