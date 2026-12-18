@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getBearerUser } from "@/lib/auth/server-auth";
@@ -134,6 +135,10 @@ export async function POST(request: Request) {
       } catch {
         // non-fatal
       }
+      // Email too, but at most one email per recipient every 30 minutes.
+      if (await consumeRateLimit(vendor.user_id, "msg_email", 1, 30)) {
+        await notify({ userId: vendor.user_id, emailOnly: true, type: "new_message", title: "You have a new message on DBMart", body: `A buyer sent you an inquiry about ${vendor.business_name}. Reply quickly: fast replies win customers.`, url: "/dashboard/vendor/messages", ctaLabel: "Read message" });
+      }
 
       return NextResponse.json({ success: true, message: "Message sent successfully" });
     }
@@ -195,6 +200,9 @@ export async function POST(request: Request) {
         } as never);
       } catch {
         // non-fatal
+      }
+      if (await consumeRateLimit(otherUserId, "msg_email", 1, 30)) {
+        await notify({ userId: otherUserId, emailOnly: true, type: "new_message", title: "You have a new message on DBMart", body: "You have a new reply waiting for you.", url: `/dashboard/${replyTargetRole}/messages`, ctaLabel: "Read message" });
       }
 
       return NextResponse.json({ success: true, message: "Message sent successfully" });

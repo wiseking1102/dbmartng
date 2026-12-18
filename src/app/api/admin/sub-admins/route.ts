@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
@@ -173,6 +174,15 @@ export async function POST(request: Request) {
           new_value: { status: "invited", permissions, user_email: email },
         } as never);
 
+        await notify({
+          userId: existingUser.id,
+          type: "sub_admin_invited",
+          title: "You've been invited as a DBMart sub-admin",
+          body: "You now have staff access. Sign in and open the admin dashboard to start. Your menu shows only the areas you've been given permission for.",
+          url: "/dashboard/admin",
+          ctaLabel: "Open admin dashboard",
+        });
+
         return NextResponse.json({
           success: true,
           message: "Sub-admin re-invited successfully",
@@ -246,6 +256,15 @@ export async function POST(request: Request) {
       target_id: (newSubAdmin as unknown as { id: string }).id,
       new_value: { status: "invited", permissions, user_email: email },
     } as never);
+
+    await notify({
+      userId: existingUser.id,
+      type: "sub_admin_invited",
+      title: "You've been invited as a DBMart sub-admin",
+      body: "You now have staff access. Sign in and open the admin dashboard to start. Your menu shows only the areas you've been given permission for.",
+      url: "/dashboard/admin",
+      ctaLabel: "Open admin dashboard",
+    });
 
     return NextResponse.json({
       success: true,
@@ -349,6 +368,8 @@ export async function PATCH(request: Request) {
         new_value: { status: "active" },
       } as never);
 
+      await notify({ userId: subAdmin.user_id, type: "sub_admin_activated", title: "Your sub-admin access is active", body: "An admin activated your staff access on DBMart.", url: "/dashboard/admin", ctaLabel: "Open admin dashboard" });
+
       return NextResponse.json({
         success: true,
         message: "Sub-admin activated",
@@ -393,6 +414,8 @@ export async function PATCH(request: Request) {
         old_value: { status: subAdmin.status },
         new_value: { status: "revoked" },
       } as never);
+
+      await notify({ userId: subAdmin.user_id, type: "sub_admin_revoked", title: "Your sub-admin access was removed", body: "An admin removed your staff access on DBMart. Contact the admin team if you think this is a mistake.", tone: "alert" });
 
       return NextResponse.json({
         success: true,
@@ -441,6 +464,8 @@ export async function PATCH(request: Request) {
         target_id: subAdminId,
         new_value: { permissions },
       } as never);
+
+      await notify({ userId: subAdmin.user_id, type: "sub_admin_permissions", title: "Your sub-admin permissions changed", body: "An admin updated what you can do in the DBMart admin dashboard.", url: "/dashboard/admin" });
 
       return NextResponse.json({
         success: true,

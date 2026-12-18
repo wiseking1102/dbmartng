@@ -62,7 +62,7 @@ export async function GET(request: Request) {
     const { data: vendorData } = await admin
       .from("vendor_profiles")
       .select(
-        "id, slug, subscription_status, trial_decision_made, trial_decision, trial_ends_at"
+        "*"
       )
       .eq("user_id", user.id)
       .maybeSingle();
@@ -148,9 +148,27 @@ export async function GET(request: Request) {
         periodEnd > Date.now() ? "pro" : "expired";
     }
 
+    // Profile completeness: tells the vendor exactly what to add next.
+    const full = vendorData as unknown as Record<string, any>;
+    const hasLen = (v: unknown) => Array.isArray(v) ? v.length > 0 : !!(v && String(v).trim());
+    const hasObj = (v: unknown) => !!v && typeof v === "object" && Object.keys(v as object).length > 0;
+    const checks: [string, boolean][] = [
+      ["Add a logo", hasLen(full?.logo_url)],
+      ["Add a cover image", hasLen(full?.cover_image_url)],
+      ["Write a description (50+ characters)", String(full?.description || "").trim().length >= 50],
+      ["Add your WhatsApp number", hasLen(full?.whatsapp_number)],
+      ["Set your opening hours", hasObj(full?.store_hours)],
+      ["Add gallery photos", hasLen(full?.gallery_urls)],
+      ["Add your address and city", hasLen(full?.address) && hasLen(full?.city)],
+      ["Link a website or social page", hasLen(full?.website) || hasObj(full?.social_links)],
+      ["Publish your first listing", totalListings > 0],
+    ];
+    const missing = checks.filter(([, ok]) => !ok).map(([label]) => label);
+
     return NextResponse.json({
       success: true,
       data: {
+        completeness: { percent: Math.round(((checks.length - missing.length) / checks.length) * 100), missing },
         profileViews: profileViews || 0,
         listingViews,
         totalListings,

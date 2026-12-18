@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
@@ -131,13 +132,14 @@ export async function PATCH(request: Request) {
 
       const owner = (data as unknown as { user_id?: string } | null)?.user_id;
       if (owner) {
-        await adminClient.from("notifications").insert({
-          user_id: owner,
+        await notify({
+          userId: owner,
           type: "vendor_approved",
           title: "Your business is approved",
-          body: "Your store is now verified and visible to buyers on DBMartNG.",
-          payload: { url: "/dashboard/vendor" },
-        } as never);
+          body: "Your store is now verified and visible to buyers on DBMart.",
+          url: "/dashboard/vendor",
+          ctaLabel: "Open dashboard",
+        });
       }
 
       // Record social proof for approval
@@ -207,13 +209,15 @@ export async function PATCH(request: Request) {
 
       const rejected = (data as unknown as { user_id?: string } | null)?.user_id;
       if (rejected) {
-        await adminClient.from("notifications").insert({
-          user_id: rejected,
+        await notify({
+          userId: rejected,
           type: "vendor_rejected",
           title: "Your application was not approved",
           body: reason || "Please contact support for details.",
-          payload: { url: "/dashboard/vendor/settings" },
-        } as never);
+          url: "/dashboard/vendor/settings",
+          ctaLabel: "Update your profile",
+          tone: "alert",
+        });
       }
 
       return NextResponse.json({

@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
@@ -496,13 +497,16 @@ export async function PATCH(request: Request) {
       }
 
       try {
-        await supabase.from("notifications").insert({
-          user_id: rejectedRow.user_id,
+        await notify({
+          userId: rejectedRow.user_id,
           type: "payment_rejected",
           title: "Payment request rejected",
           body:
             "Your manual payment request could not be verified. Please contact support or resubmit with a valid payment reference.",
-        } as never);
+          url: "/dashboard/vendor/billing",
+          ctaLabel: "Resubmit payment",
+          tone: "alert",
+        });
       } catch (notifyError) {
         console.error(
           "Rejection vendor notification failed:",
@@ -665,13 +669,14 @@ export async function PATCH(request: Request) {
               .eq("id", payment.vendor_id);
 
             try {
-              await supabase.from("notifications").insert({
-                user_id: payment.user_id,
+              await notify({
+                userId: payment.user_id,
                 type: "payment_approved",
                 title: "Pro subscription activated",
-                body:
-                  "Your Pro subscription is now active for 30 days.",
-              } as never);
+                body: "Your payment was verified. Your Pro subscription is now active for 30 days.",
+                url: "/dashboard/vendor/subscription",
+                ctaLabel: "View subscription",
+              });
             } catch {
               /* non-fatal */
             }
