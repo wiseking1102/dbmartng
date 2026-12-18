@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
@@ -166,6 +167,23 @@ export async function PATCH(request: Request) {
       old_value: { status: listing.status, status_reason: listing.status_reason },
       new_value: { status: (data as unknown as Record<string, unknown>).status, status_reason: (data as unknown as Record<string, unknown>).status_reason },
     } as never);
+
+    // Tell the vendor what happened to their listing.
+    if (["approve", "reject", "flag"].includes(action)) {
+      const row = data as unknown as { vendor_id?: string; title?: string; status_reason?: string | null };
+      const { data: owner } = await adminClient
+        .from("vendor_profiles").select("user_id").eq("id", row.vendor_id as string).maybeSingle();
+      const ownerId = (owner as unknown as { user_id?: string } | null)?.user_id;
+      const title = row.title || "Your listing";
+      const copy = {
+        approve: { t: "Listing approved", b: `"${title}" is now live and visible to buyers.` },
+        reject: { t: "Listing not approved", b: `"${title}" was not approved. Reason: ${row.status_reason || "Does not meet platform guidelines"}.` },
+        flag: { t: "Listing under review", b: `"${title}" has been flagged for review: ${row.status_reason || "pending admin check"}.` },
+      }[action as "approve" | "reject" | "flag"];
+      if (ownerId) {
+        await notify({ userId: ownerId, type: `listing_${action}`, title: copy.t, body: copy.b, url: "/dashboard/vendor/listings", ctaLabel: "View listings", tone: action === "approve" ? "default" : "alert" });
+      }
+    }
 
     // If listing was approved, fire saved search matching
     if (action === "approve") {

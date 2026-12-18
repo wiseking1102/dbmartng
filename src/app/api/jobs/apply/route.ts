@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
@@ -40,6 +41,18 @@ export async function POST(request: Request) {
         { error: "Failed to submit application" },
         { status: 500 }
       );
+    }
+
+    const first = String(fullName).split(" ")[0];
+    await notify({
+      email,
+      type: "job_received",
+      title: "We received your DBMart application",
+      body: `Hi ${first}, thanks for applying for ${roleInterest}. Our team will review it and email you with an update.`,
+    });
+    const { data: admins } = await adminClient.from("users").select("id").in("role", ["admin"]);
+    for (const a of ((admins as unknown as { id: string }[]) || [])) {
+      await notify({ userId: a.id, type: "job_application", title: "New job application", body: `${fullName} applied for ${roleInterest}.`, url: "/dashboard/admin/jobs", ctaLabel: "Review application" });
     }
 
     return NextResponse.json({ success: true, data });

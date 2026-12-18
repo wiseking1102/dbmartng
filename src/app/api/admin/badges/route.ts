@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
@@ -169,6 +170,15 @@ export async function PATCH(request: Request) {
         });
       }
 
+      await notify({
+        userId: (data as unknown as { user_id?: string } | null)?.user_id,
+        type: "badge_granted",
+        title: "You earned the Verified badge",
+        body: "Your business now shows the Verified badge, which builds buyer trust.",
+        url: "/dashboard/vendor",
+        ctaLabel: "See your profile",
+      });
+
       return NextResponse.json({
         success: true,
         message: "Verified badge granted successfully",
@@ -209,6 +219,15 @@ export async function PATCH(request: Request) {
         old_value: { is_verified: true, granted_at: profile.verified_badge_granted_at },
         new_value: { is_verified: false },
       } as never);
+
+      await notify({
+        userId: (data as unknown as { user_id?: string }).user_id,
+        type: "badge_revoked",
+        title: "Verified badge removed",
+        body: "Your Verified badge was removed. Contact support if you think this is a mistake.",
+        url: "/dashboard/vendor",
+        tone: "alert",
+      });
 
       return NextResponse.json({
         success: true,
