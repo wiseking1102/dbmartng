@@ -7,6 +7,9 @@ export async function GET(request: Request) {
   try {
     const admin = await authenticateAdmin(request, "payments.view");
     if (!admin) return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
+    if (admin.role !== "admin") {
+      return NextResponse.json({ error: "Only full admins can view subscriptions and revenue" }, { status: 403 });
+    }
 
     const status = new URL(request.url).searchParams.get("status");
     const db = createAdminClient() as any;
