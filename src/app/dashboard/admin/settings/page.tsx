@@ -157,6 +157,15 @@ const SETTING_DEFS: PlatformSetting[] = [
     valueKey: "model",
   },
   {
+    key: "resend_api_key",
+    label: "Resend API key",
+    description: "Sends all DBMart emails. Takes effect immediately, no redeploy. Use a sending-access key.",
+    category: "Email",
+    icon: Mail,
+    type: "text",
+    valueKey: "key",
+  },
+  {
     key: "ai_api_key",
     label: "AI assistant API key",
     description: "Gemini API key. Takes effect immediately, no redeploy",
@@ -534,6 +543,20 @@ export default function AdminSettingsPage() {
                       {category === "Security" && <Shield className="h-5 w-5 text-brand-gold" />}
                       {category === "Email" && <Mail className="h-5 w-5 text-brand-gold" />}
                       {category}
+                      {category === "Email" && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const r = await fetch("/api/admin/email-test", { method: "POST" });
+                            const j = await r.json().catch(() => ({}));
+                            if (j.success) toast.success(`Test email sent to ${j.to}. Check your inbox.`);
+                            else toast.error(j.error || "Test email failed");
+                          }}
+                          className="press ml-auto rounded-full border border-brand-gold px-3 py-1 text-xs font-semibold text-brand-gold"
+                        >
+                          Send test email
+                        </button>
+                      )}
                     </h2>
                     <div className="space-y-4">
                       {SETTING_DEFS.filter((d) => d.category === category).map((def) => {
@@ -595,7 +618,7 @@ export default function AdminSettingsPage() {
                                   </select>
                                 ) : def.type === "email" || def.type === "text" ? (
                                   <input
-                                    type={def.type === "email" ? "email" : def.key === "ai_api_key" ? "password" : "text"}
+                                    type={def.type === "email" ? "email" : def.key === "ai_api_key" || def.key === "resend_api_key" ? "password" : "text"}
                                     value={currentVal as string}
                                     onChange={(e) =>
                                       handleChange(def.key, def.valueKey, e.target.value)

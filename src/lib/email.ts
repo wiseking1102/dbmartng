@@ -6,7 +6,6 @@
  * Falls back silently to console.log when not configured (dev mode).
  */
 
-const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const RESEND_API = "https://api.resend.com";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://dbmart.ng").replace(/\/$/, "");
@@ -14,6 +13,23 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://dbmart.ng"
 /** HTML-escape anything user-supplied before it goes into an email. */
 export function esc(v: unknown): string {
   return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+}
+
+let keyCache: { at: number; key: string } | null = null;
+
+/** Resend key: RESEND_API_KEY env, else Admin > Settings "resend_api_key" (works without a redeploy). */
+async function getApiKey(): Promise<string> {
+  if (process.env.RESEND_API_KEY) return process.env.RESEND_API_KEY;
+  if (keyCache && Date.now() - keyCache.at < 30_000) return keyCache.key;
+  let key = "";
+  try {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    const { data } = await (createAdminClient() as any)
+      .from("platform_settings").select("value").eq("key", "resend_api_key").maybeSingle();
+    if (typeof data?.value?.key === "string") key = data.value.key.trim();
+  } catch {}
+  keyCache = { at: Date.now(), key };
+  return key;
 }
 
 /**
@@ -49,14 +65,15 @@ interface SendBatchParams {
  * Send a transactional email via Resend.
  * Falls back to console.log when RESEND_API_KEY is not set (dev mode).
  */
-export async function sendEmail(params: EmailParams): Promise<{ success: boolean; id?: string }> {
+export async function sendEmail(params: EmailParams): Promise<{ success: boolean; id?: string; error?: string }> {
   const from = params.from || (await getFromAddress());
+  const RESEND_API_KEY = await getApiKey();
 
   if (!RESEND_API_KEY) {
     console.log("[Email] No RESEND_API_KEY configured — dev mode:");
     console.log(`  To: ${Array.isArray(params.to) ? params.to.join(", ") : params.to}`);
     console.log(`  Subject: ${params.subject}`);
-    return { success: true };
+    return { success: false, error: "No Resend API key configured (set RESEND_API_KEY or Admin > Settings > Resend API key)" };
   }
 
   try {
@@ -80,13 +97,13 @@ export async function sendEmail(params: EmailParams): Promise<{ success: boolean
 
     if (!response.ok) {
       console.error("[Email] Failed to send:", data);
-      return { success: false };
+      return { success: false, error: data?.message || `Resend error ${response.status}` };
     }
 
     return { success: true, id: data.id };
   } catch (err) {
     console.error("[Email] Send error:", err);
-    return { success: false };
+    return { success: false, error: "Could not reach Resend" };
   }
 }
 
@@ -94,11 +111,6 @@ export async function sendEmail(params: EmailParams): Promise<{ success: boolean
  * Send emails in batch (for bulk notifications).
  */
 export async function sendBatchEmails(params: SendBatchParams): Promise<{ success: boolean; sent: number; failed: number }> {
-  if (!RESEND_API_KEY) {
-    console.log("[Email] No RESEND_API_KEY configured — dev mode (batch)");
-    return { success: true, sent: params.emails.length, failed: 0 };
-  }
-
   let sent = 0;
   let failed = 0;
 
