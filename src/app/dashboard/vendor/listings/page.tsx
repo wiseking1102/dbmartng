@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollLock } from "@/lib/useScrollLock";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -23,7 +24,7 @@ type Listing = {
   categories?: {
     id: string;
     name: string;
-    type: "goods" | "services";
+    type: "goods" | "service";
   } | null;
 };
 
@@ -31,7 +32,7 @@ type Category = {
   id: string;
   name: string;
   slug: string;
-  type: "goods" | "services";
+  type: "goods" | "service";
   description: string | null;
   sort_order: number | null;
   is_active: boolean;
@@ -139,17 +140,13 @@ export default function VendorListingsPage() {
   // Lock page scroll and close on Escape while the dialog is open
   useEffect(() => {
     if (!showModal) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setShowModal(false);
     };
     document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [showModal]);
+  useScrollLock(showModal);
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
 
@@ -339,7 +336,7 @@ export default function VendorListingsPage() {
     () =>
       categories.filter(
         (category) =>
-          category.type === (form.isService ? "services" : "goods")
+          category.type === (form.isService ? "service" : "goods")
       ),
     [categories, form.isService]
   );

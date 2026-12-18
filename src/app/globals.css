@@ -422,5 +422,5 @@ h1, h2, h3 { font-optical-sizing: auto; }
 .link-draw { background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat; transition: background-size 0.3s; }
 .link-draw:hover { background-size: 100% 2px; }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.page-in { animation: page-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.page-in { animation: page-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { box-shadow: 0 0 0 4px rgb(224 181 47 / 0.25); transition: box-shadow 0.2s; }

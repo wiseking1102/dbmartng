@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Loader2, MessageSquare, Search, Send, Store, User } from "lucide-react";
 import { toast } from "sonner";
+import { useScrollLock } from "@/lib/useScrollLock";
 
 export interface Thread {
   id: string; // the other user's id
@@ -123,12 +124,11 @@ export default function Inbox({ mode }: { mode: "vendor" | "buyer" }) {
   // Full-screen conversation: lock page scroll, Escape goes back
   useEffect(() => {
     if (!active) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setActive(null); };
     document.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
+    return () => document.removeEventListener("keydown", onKey);
   }, [active]);
+  useScrollLock(!!active);
 
   const unreadTotal = threads.reduce((n, t) => n + t.unread, 0);
 

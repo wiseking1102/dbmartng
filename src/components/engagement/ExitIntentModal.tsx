@@ -1,5 +1,6 @@
 "use client";
 
+import { useScrollLock } from "@/lib/useScrollLock";
 import { useEffect, useCallback, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { X, Mail, ArrowRight, Sparkles, ShoppingBag, Search } from "lucide-react";
@@ -25,16 +26,7 @@ export function ExitIntentModal({
   });
 
   // Prevent background scroll when modal is open
-  useEffect(() => {
-    if (showModal) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [showModal]);
+  useScrollLock(showModal);
 
   if (!enabled) return null;
 

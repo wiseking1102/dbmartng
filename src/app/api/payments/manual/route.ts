@@ -1,3 +1,4 @@
+import { getProPrice } from "@/lib/platform-settings";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -7,7 +8,8 @@ const MANUAL_PAYMENT = {
   account_name: "CHINEDU GOODLUCK OBASIOKOLO",
 };
 
-const PRO_PRICE = 5000;
+// Refreshed from platform settings at the start of every request.
+let PRO_PRICE = 5000;
 
 type AuthUser = {
   id: string;
@@ -155,6 +157,7 @@ function paymentConfigResponse(extra: Record<string, unknown> = {}) {
  * for the amount or receiving account.
  */
 export async function GET(request: Request) {
+  PRO_PRICE = await getProPrice();
   try {
     const user = await getAuthenticatedUser(request);
 
@@ -280,6 +283,7 @@ export async function GET(request: Request) {
  * - payment_reference is stored for admin verification.
  */
 export async function POST(request: Request) {
+  PRO_PRICE = await getProPrice();
   try {
     const user = await getAuthenticatedUser(request);
 

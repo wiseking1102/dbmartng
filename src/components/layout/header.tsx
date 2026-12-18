@@ -91,7 +91,7 @@ export function Header() {
             {!loading && user ? (
               <>
                 {/* Notifications Bell */}
-                <NotificationBell userId={user.id} />
+                <NotificationBell userId={user.id} onDark={!isScrolled} />
 
                 {/* Dashboard Link */}
                 <Link href={dashboardHref}>
