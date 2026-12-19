@@ -126,9 +126,15 @@ export async function sendBatchEmails(params: SendBatchParams): Promise<{ succes
 }
 
 /**
- * Shared branded wrapper for every transactional email. Mirrors the "Confirmation email"
- * template in Resend: navy hero with round logo icon, amber button, grey note box, footer.
+ * Shared branded wrapper for every transactional email. Apple-style: soft grey canvas, one big
+ * rounded white card, app-icon style logo, pill button. Uses the website fonts (Figtree and
+ * Bricolage Grotesque) in clients that load web fonts (Apple Mail, iOS, Android) and falls back
+ * to the system font (SF on Apple devices) in Gmail and Outlook.
  */
+export const EMAIL_FONT = "'Figtree','SF Pro Text',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
+export const EMAIL_HEAD_FONT = "'Bricolage Grotesque','Figtree','SF Pro Display',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
+const FONT_IMPORT = "@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;500;700&display=swap');";
+
 export function layout(opts: {
   title: string;
   body: string;
@@ -138,35 +144,39 @@ export function layout(opts: {
   subtitle?: string;
   note?: string;
 }) {
-  const hero = opts.tone === "alert" ? "#7f1d1d" : "#0C336E";
+  const accent = opts.tone === "alert" ? "#B91C1C" : "#0C336E";
   const button = opts.cta
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 4px"><tr><td style="background:#F59E0B;border-radius:6px"><a href="${SITE_URL}${opts.cta.path}" style="display:inline-block;padding:14px 22px;font-size:14px;font-weight:700;color:#0C336E;text-decoration:none">${esc(opts.cta.label)}</a></td></tr></table>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:28px auto 6px"><tr><td align="center" style="background:#F59E0B;border-radius:999px"><a href="${SITE_URL}${opts.cta.path}" style="display:inline-block;padding:15px 34px;font-size:16px;font-weight:700;color:#0C336E;text-decoration:none;border-radius:999px">${esc(opts.cta.label)}</a></td></tr></table>`
     : "";
   const note = opts.note
-    ? `<tr><td style="padding:8px 32px 24px"><div style="background:#F1F5F9;border-radius:8px;padding:16px 20px;font-size:14px;line-height:1.55;color:#1E293B">${opts.note}</div></td></tr>`
+    ? `<tr><td style="padding:0 36px 8px"><div style="background:#F5F5F7;border-radius:18px;padding:16px 20px;font-size:14px;line-height:1.55;color:#424245">${opts.note}</div></td></tr>`
     : "";
-  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(opts.preheader || opts.subtitle || opts.title)}</div>
-<div style="background:#F1F5F9;padding:24px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#FFFFFF">
-    <tr><td style="background:${hero};padding:24px 32px 8px">
+  return `<style>${FONT_IMPORT}</style>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(opts.preheader || opts.subtitle || opts.title)}</div>
+<div style="background:#F5F5F7;padding:32px 12px;font-family:${EMAIL_FONT}">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto">
+    <tr><td align="center" style="padding:0 0 18px">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td valign="middle" style="padding-right:10px"><img src="${SITE_URL}/brand/logo-mark.png" alt="DBMart" width="40" height="40" style="display:block;width:40px;height:40px;border-radius:50%;background:#FFFFFF;border:0"></td>
-        <td valign="middle" style="font-size:20px;font-weight:700;color:#FFFFFF">DBMart <span style="color:#F59E0B">Nigeria</span></td>
+        <td valign="middle" style="padding-right:10px"><img src="${SITE_URL}/brand/logo-mark.png" alt="DBMart" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:12px;border:0"></td>
+        <td valign="middle" style="font-family:${EMAIL_HEAD_FONT};font-size:20px;font-weight:800;color:#1D1D1F">DBMart <span style="color:#D98E04">Nigeria</span></td>
       </tr></table>
     </td></tr>
-    <tr><td style="background:${hero};padding:16px 32px 36px">
-      <h1 style="margin:0;font-size:28px;line-height:1.3;font-weight:700;color:#FFFFFF">${esc(opts.title)}</h1>
-      ${opts.subtitle ? `<p style="margin:8px 0 0;font-size:16px;line-height:1.55;color:#E2E8F0">${esc(opts.subtitle)}</p>` : ""}
+    <tr><td style="background:#FFFFFF;border-radius:28px;overflow:hidden">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr><td style="padding:40px 36px 8px;text-align:center">
+          <h1 style="margin:0;font-family:${EMAIL_HEAD_FONT};font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-0.5px;color:${accent}">${esc(opts.title)}</h1>
+          ${opts.subtitle ? `<p style="margin:10px 0 0;font-size:17px;line-height:1.5;color:#6E6E73">${esc(opts.subtitle)}</p>` : ""}
+        </td></tr>
+        <tr><td style="padding:22px 36px 20px;font-size:16px;line-height:1.65;color:#1D1D1F;text-align:center">
+          ${opts.body}
+          ${button}
+        </td></tr>
+        ${note}
+        <tr><td style="padding:12px 36px 36px;font-size:14px;color:#6E6E73;text-align:center">The DBMart Nigeria Team</td></tr>
+      </table>
     </td></tr>
-    <tr><td style="padding:32px 32px 16px;font-size:16px;line-height:1.6;color:#1E293B">
-      ${opts.body}
-      ${button}
-    </td></tr>
-    ${note}
-    <tr><td style="padding:0 32px 24px;font-size:15px;color:#1E293B">The DBMart Nigeria Team</td></tr>
-    <tr><td style="padding:8px 32px 28px">
-      <hr style="border:none;border-top:2px solid #eaeaea;margin:0 0 14px">
-      <p style="margin:0;font-size:12px;line-height:1.6;color:#64748B;text-align:center">Need help? Reply to this email or visit <a href="${SITE_URL}/contact" style="color:#1D4ED8">${SITE_URL.replace("https://", "")}/contact</a><br>DBMart Nigeria • Asaba, Delta State, Nigeria<br><a href="${SITE_URL}" style="color:#1D4ED8">dbmart.ng</a> • © ${new Date().getFullYear()} DBMart Nigeria</p>
+    <tr><td style="padding:22px 12px 0;text-align:center">
+      <p style="margin:0;font-size:12px;line-height:1.7;color:#86868B">Need help? Reply to this email or visit <a href="${SITE_URL}/contact" style="color:#06C">${SITE_URL.replace("https://", "")}/contact</a><br>DBMart Nigeria • Asaba, Delta State, Nigeria<br>© ${new Date().getFullYear()} DBMart Nigeria</p>
     </td></tr>
   </table>
 </div>`;
