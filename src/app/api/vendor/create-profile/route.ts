@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { notify, notifyAdmins } from "@/lib/notify";
 import { getBearerUser } from "@/lib/auth/server-auth";
 import { recordSocialProof } from "@/lib/social-proof";
 
@@ -390,6 +391,25 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     }
+
+    // Tell admins there is a new vendor to verify, and confirm receipt to the vendor.
+    await notifyAdmins({
+      type: "vendor_pending",
+      title: "New vendor waiting for verification",
+      subtitle: `${cleanBusinessName} just registered`,
+      body: `${cleanBusinessName} (${cleanCity}, ${cleanState}) registered as a vendor. Review their details and approve or reject the application.`,
+      url: "/dashboard/admin/vendors",
+      ctaLabel: "Review vendor",
+    });
+    await notify({
+      userId,
+      type: "vendor_received",
+      title: "We received your business application",
+      subtitle: "Our team is reviewing it",
+      body: `Thanks for registering ${cleanBusinessName} on DBMart. Our team will verify your details and email you once you're approved, usually within 24 hours.`,
+      url: "/dashboard/vendor",
+      ctaLabel: "Open dashboard",
+    });
 
     /*
      * ------------------------------------------------------------

@@ -125,27 +125,48 @@ export async function sendBatchEmails(params: SendBatchParams): Promise<{ succes
   return { success: failed === 0, sent, failed };
 }
 
-/** Shared branded wrapper for every transactional email (matches the Supabase auth templates). */
-export function layout(opts: { title: string; body: string; cta?: { label: string; path: string }; tone?: "default" | "alert"; preheader?: string }) {
-  const accent = opts.tone === "alert" ? "#c53030" : "#0a1f3d";
+/**
+ * Shared branded wrapper for every transactional email. Mirrors the "Confirmation email"
+ * template in Resend: navy hero with round logo icon, amber button, grey note box, footer.
+ */
+export function layout(opts: {
+  title: string;
+  body: string;
+  cta?: { label: string; path: string };
+  tone?: "default" | "alert";
+  preheader?: string;
+  subtitle?: string;
+  note?: string;
+}) {
+  const hero = opts.tone === "alert" ? "#7f1d1d" : "#0C336E";
   const button = opts.cta
-    ? `<p style="margin:26px 0 0"><a href="${SITE_URL}${opts.cta.path}" style="display:inline-block;background:#e0b52f;color:#0a1f3d;font-weight:700;font-size:15px;text-decoration:none;padding:14px 30px;border-radius:999px">${esc(opts.cta.label)}</a></p>`
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 4px"><tr><td style="background:#F59E0B;border-radius:6px"><a href="${SITE_URL}${opts.cta.path}" style="display:inline-block;padding:14px 22px;font-size:14px;font-weight:700;color:#0C336E;text-decoration:none">${esc(opts.cta.label)}</a></td></tr></table>`
     : "";
-  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(opts.preheader || opts.title)}</div>
-<div style="background:#f1efe8;padding:28px 12px;font-family:'Segoe UI',Arial,Helvetica,sans-serif">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden">
-    <tr><td style="background:#0a1f3d;padding:22px 32px">
-      <a href="${SITE_URL}" style="font-size:22px;font-weight:800;color:#ffffff;text-decoration:none">DBMart <span style="color:#e0b52f">NG</span></a>
-      <div style="font-size:12px;color:#aab6c8;margin-top:2px">Nigeria's business directory and marketplace</div>
+  const note = opts.note
+    ? `<tr><td style="padding:8px 32px 24px"><div style="background:#F1F5F9;border-radius:8px;padding:16px 20px;font-size:14px;line-height:1.55;color:#1E293B">${opts.note}</div></td></tr>`
+    : "";
+  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(opts.preheader || opts.subtitle || opts.title)}</div>
+<div style="background:#F1F5F9;padding:24px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#FFFFFF">
+    <tr><td style="background:${hero};padding:24px 32px 8px">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td valign="middle" style="padding-right:10px"><img src="${SITE_URL}/brand/logo-mark.png" alt="DBMart" width="40" height="40" style="display:block;width:40px;height:40px;border-radius:50%;background:#FFFFFF;border:0"></td>
+        <td valign="middle" style="font-size:20px;font-weight:700;color:#FFFFFF">DBMart <span style="color:#F59E0B">Nigeria</span></td>
+      </tr></table>
     </td></tr>
-    <tr><td style="padding:34px 32px 10px">
-      <h1 style="font-size:22px;line-height:1.3;color:${accent};margin:0 0 12px">${esc(opts.title)}</h1>
-      <div style="font-size:15px;line-height:1.65;color:#4a5568">${opts.body}</div>
+    <tr><td style="background:${hero};padding:16px 32px 36px">
+      <h1 style="margin:0;font-size:28px;line-height:1.3;font-weight:700;color:#FFFFFF">${esc(opts.title)}</h1>
+      ${opts.subtitle ? `<p style="margin:8px 0 0;font-size:16px;line-height:1.55;color:#E2E8F0">${esc(opts.subtitle)}</p>` : ""}
+    </td></tr>
+    <tr><td style="padding:32px 32px 16px;font-size:16px;line-height:1.6;color:#1E293B">
+      ${opts.body}
       ${button}
     </td></tr>
-    <tr><td style="padding:26px 32px 30px">
-      <p style="margin:0;font-size:12px;line-height:1.6;color:#a0aec0">You're getting this because of activity on your DBMart account. Need help? Reply to this email or visit <a href="${SITE_URL}/contact" style="color:#a0aec0">${SITE_URL.replace("https://", "")}/contact</a>.</p>
-      <p style="margin:14px 0 0;font-size:12px;color:#a0aec0">DBMart NG · Asaba, Delta State, Nigeria</p>
+    ${note}
+    <tr><td style="padding:0 32px 24px;font-size:15px;color:#1E293B">The DBMart Nigeria Team</td></tr>
+    <tr><td style="padding:8px 32px 28px">
+      <hr style="border:none;border-top:2px solid #eaeaea;margin:0 0 14px">
+      <p style="margin:0;font-size:12px;line-height:1.6;color:#64748B;text-align:center">Need help? Reply to this email or visit <a href="${SITE_URL}/contact" style="color:#1D4ED8">${SITE_URL.replace("https://", "")}/contact</a><br>DBMart Nigeria • Asaba, Delta State, Nigeria<br><a href="${SITE_URL}" style="color:#1D4ED8">dbmart.ng</a> • © ${new Date().getFullYear()} DBMart Nigeria</p>
     </td></tr>
   </table>
 </div>`;
