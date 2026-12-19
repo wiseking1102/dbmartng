@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   },
 };
 
+// Live prices live in Admin > Settings: render on every request, not at build time.
+export const dynamic = "force-dynamic";
+
 const freeFeatures = [
   "Up to 5 product/service listings",
   "Basic business profile",
