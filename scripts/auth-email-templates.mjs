@@ -9,25 +9,31 @@ const SITE = "https://dbmart.ng";
 const CONFIRM = (type, extra = "") => `${SITE}/api/auth/confirm?token_hash={{ .TokenHash }}&type=${type}${extra}`;
 
 const shell = ({ preheader, heading, lead, button, href, showCode = true, codeNote = "Or type this code on the sign-in page:", foot }) => `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${preheader}</div>
-<div style="background:#f1efe8;padding:28px 12px;font-family:'Segoe UI',Arial,Helvetica,sans-serif">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden">
-    <tr><td style="background:#0a1f3d;padding:22px 32px">
-      <a href="${SITE}" style="font-size:22px;font-weight:800;letter-spacing:.2px;color:#ffffff;text-decoration:none">DBMart <span style="color:#e0b52f">NG</span></a>
-      <div style="font-size:12px;color:#aab6c8;margin-top:2px">Nigeria's business directory and marketplace</div>
+<div style="background:#F1F5F9;padding:24px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#FFFFFF">
+    <tr><td style="background:#0C336E;padding:24px 32px 8px">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td valign="middle" style="padding-right:10px"><img src="${SITE}/brand/logo-mark.png" alt="DBMart" width="40" height="40" style="display:block;width:40px;height:40px;border-radius:50%;background:#FFFFFF;border:0"></td>
+        <td valign="middle" style="font-size:20px;font-weight:700;color:#FFFFFF">DBMart <span style="color:#F59E0B">Nigeria</span></td>
+      </tr></table>
     </td></tr>
-    <tr><td style="padding:34px 32px 8px">
-      <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#0a1f3d">${heading}</h1>
-      <p style="margin:0 0 26px;font-size:15px;line-height:1.65;color:#4a5568">${lead}</p>
-      <a href="${href}" style="display:inline-block;background:#e0b52f;color:#0a1f3d;font-weight:700;font-size:15px;text-decoration:none;padding:14px 30px;border-radius:999px">${button}</a>
+    <tr><td style="background:#0C336E;padding:16px 32px 36px">
+      <h1 style="margin:0;font-size:28px;line-height:1.3;font-weight:700;color:#FFFFFF">${heading}</h1>
+      <p style="margin:8px 0 0;font-size:16px;line-height:1.55;color:#E2E8F0">${lead}</p>
     </td></tr>
-    ${showCode ? `<tr><td style="padding:26px 32px 4px">
-      <p style="margin:0 0 8px;font-size:13px;color:#718096">${codeNote}</p>
-      <div style="display:inline-block;background:#f7f5ee;border:1px dashed #d9cfa8;border-radius:12px;padding:12px 22px;font-size:28px;font-weight:800;letter-spacing:8px;color:#0a1f3d">{{ .Token }}</div>
-      <p style="margin:10px 0 0;font-size:12px;color:#a0aec0">The code and the button both expire soon. Use only one.</p>
-    </td></tr>` : ""}
-    <tr><td style="padding:26px 32px 30px">
-      <p style="margin:0;font-size:12px;line-height:1.6;color:#a0aec0">${foot}</p>
-      <p style="margin:14px 0 0;font-size:12px;color:#a0aec0">DBMart NG · Asaba, Delta State, Nigeria · <a href="${SITE}/contact" style="color:#a0aec0">Contact us</a></p>
+    <tr><td style="padding:32px 32px 8px">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#F59E0B;border-radius:6px"><a href="${href}" style="display:inline-block;padding:14px 22px;font-size:14px;font-weight:700;color:#0C336E;text-decoration:none">${button}</a></td></tr></table>
+      ${showCode ? `<p style="margin:26px 0 8px;font-size:14px;color:#475569">${codeNote}</p>
+      <div style="display:inline-block;background:#F1F5F9;border-radius:8px;padding:12px 22px;font-size:28px;font-weight:800;letter-spacing:8px;color:#0C336E">{{ .Token }}</div>
+      <p style="margin:10px 0 0;font-size:12px;color:#64748B">The code and the button both expire soon. Use only one.</p>` : ""}
+    </td></tr>
+    <tr><td style="padding:16px 32px 24px">
+      <div style="background:#F1F5F9;border-radius:8px;padding:16px 20px;font-size:14px;line-height:1.55;color:#1E293B">${foot}</div>
+    </td></tr>
+    <tr><td style="padding:0 32px 24px;font-size:15px;color:#1E293B">The DBMart Nigeria Team</td></tr>
+    <tr><td style="padding:8px 32px 28px">
+      <hr style="border:none;border-top:2px solid #eaeaea;margin:0 0 14px">
+      <p style="margin:0;font-size:12px;line-height:1.6;color:#64748B;text-align:center">Need help? Visit <a href="${SITE}/contact" style="color:#1D4ED8">dbmart.ng/contact</a><br>DBMart Nigeria • Asaba, Delta State, Nigeria<br><a href="${SITE}" style="color:#1D4ED8">dbmart.ng</a> • © 2026 DBMart Nigeria</p>
     </td></tr>
   </table>
 </div>`;
@@ -35,7 +41,7 @@ const shell = ({ preheader, heading, lead, button, href, showCode = true, codeNo
 const T = {
   confirmation: {
     subject: "Confirm your DBMart account",
-    html: shell({ preheader: "One tap to finish creating your DBMart account.", heading: "Welcome to DBMart, confirm your email", lead: "You're one step away. Confirm your email to start browsing verified Nigerian businesses, or to set up your store.", button: "Confirm my email", href: CONFIRM("signup"), foot: "If you didn't create a DBMart account, you can safely ignore this email." }),
+    html: shell({ preheader: "One tap to finish creating your DBMart account.", heading: "Welcome to DBMart, confirm your email", lead: "You're one step away. Confirm your email to start browsing verified Nigerian businesses, or to set up your store.", button: "Confirm my email", href: CONFIRM("signup"), foot: "<strong>Didn't create a DBMart account?</strong> You can safely ignore this email. No account is activated without confirmation." }),
   },
   magic_link: {
     subject: "Your DBMart sign-in code",

@@ -14,6 +14,10 @@ interface NotifyInput {
   /** Skip the in-app notification (email only). */
   emailOnly?: boolean;
   tone?: "default" | "alert";
+  /** Short line under the email heading. */
+  subtitle?: string;
+  /** Grey call-out box at the bottom of the email (HTML allowed, escape input yourself). */
+  note?: string;
 }
 
 /**
@@ -44,6 +48,8 @@ export async function notify(n: NotifyInput): Promise<void> {
         html: layout({
           title: n.title,
           tone: n.tone,
+          subtitle: n.subtitle,
+          note: n.note,
           body: `<p style="margin:0">${esc(n.body).replace(/\n/g, "<br>")}</p>`,
           cta: n.url ? { label: n.ctaLabel || "Open DBMart", path: n.url } : undefined,
         }),
@@ -51,5 +57,21 @@ export async function notify(n: NotifyInput): Promise<void> {
     }
   } catch (err) {
     console.error("[notify] failed:", err);
+  }
+}
+
+/** Notify every active admin and sub-admin (in-app + email). */
+export async function notifyAdmins(n: Omit<NotifyInput, "userId" | "email">): Promise<void> {
+  try {
+    const db = createAdminClient() as any;
+    const { data: admins } = await db.from("users").select("id").in("role", ["admin", "sub_admin"]);
+    let ids: string[] = ((admins as { id: string }[]) || []).map((a) => a.id);
+    // Sub-admins who were revoked or never activated shouldn't be emailed.
+    const { data: subs } = await db.from("sub_admins").select("user_id, status");
+    const inactive = new Set(((subs as { user_id: string; status: string }[]) || []).filter((s) => s.status !== "active").map((s) => s.user_id));
+    ids = ids.filter((id) => !inactive.has(id));
+    for (const id of ids) await notify({ ...n, userId: id });
+  } catch (err) {
+    console.error("[notifyAdmins] failed:", err);
   }
 }
