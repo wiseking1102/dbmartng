@@ -1,3 +1,4 @@
+import { normalizeMediaUrls } from "@/lib/media";
 import { getFreeListingLimit } from "@/lib/platform-settings";
 import { getRequestUser } from "@/lib/auth/session-user";
 import { NextResponse } from "next/server";
@@ -579,6 +580,8 @@ export async function POST(
           categoryId,
         image_urls:
           imageUrls,
+        video_urls:
+          normalizeMediaUrls(body?.videoUrls, 3),
         status:
           (vendorProfile as { is_vip?: boolean }).is_vip
             ? "approved"
@@ -862,6 +865,10 @@ export async function PUT(
         normalizeImageUrls(
           body.imageUrls
         );
+    }
+
+    if (body?.videoUrls !== undefined) {
+      updateData.video_urls = normalizeMediaUrls(body.videoUrls, 3);
     }
 
     if (

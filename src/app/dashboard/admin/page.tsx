@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Users, Package, CreditCard, Shield, Megaphone, FileText, Settings,
-  Flag, AlertTriangle, BarChart3, BadgeCheck, LogOut,
+  Flag, Mail, AlertTriangle, BarChart3, BadgeCheck, LogOut,
 } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,6 +27,7 @@ const modules = [
   { href: "badges", label: "Badges", hint: "Grant and remove badges", icon: BadgeCheck },
   { href: "ads", label: "Ads and sponsorship", hint: "Ad requests and company ads", icon: Megaphone },
   { href: "jobs", label: "Job applications", hint: "Work With Us submissions", icon: FileText },
+  { href: "messages", label: "Messages", hint: "Email or notify all vendors, or one", icon: Mail },
   { href: "sub-admins", label: "Sub-admins", hint: "Staff accounts and permissions", icon: Shield },
   { href: "alerts", label: "System alerts", hint: "Platform warnings", icon: AlertTriangle },
   { href: "analytics", label: "Analytics", hint: "Growth and revenue", icon: BarChart3 },
@@ -90,7 +91,7 @@ export default function AdminDashboardPage() {
           </dl>
 
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {modules.filter((m) => role === "admin" || !["subscriptions", "sub-admins", "settings"].includes(m.href)).map((m) => (
+            {modules.filter((m) => role === "admin" || !["subscriptions", "messages", "sub-admins", "settings"].includes(m.href)).map((m) => (
               <li key={m.href}>
                 <Link href={`/dashboard/admin/${m.href}`} className="glass flex h-full items-center gap-4 rounded-xl p-4 hover:!border-brand-gold">
                   <m.icon className="h-6 w-6 shrink-0 text-brand-navy" />

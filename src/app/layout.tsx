@@ -9,6 +9,7 @@ import { ChatWidget } from "@/components/chat/ChatWidget";
 import { SocialProofProvider } from "@/components/engagement/SocialProofProvider";
 import { ExitIntentModal } from "@/components/engagement/ExitIntentModal";
 import { PWARegister } from "@/components/pwa/PWARegister";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dbmart.ng"),
@@ -101,6 +102,7 @@ export default function RootLayout({
         <SocialProofProvider />
         <ExitIntentModal />
         <PWARegister />
+        <InstallPrompt />
         <Toaster
           position="top-right"
           richColors

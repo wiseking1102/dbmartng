@@ -1,4 +1,5 @@
 import { notify } from "@/lib/notify";
+import { alertVendorFollowers } from "@/lib/follower-alerts";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
@@ -215,6 +216,15 @@ export async function PATCH(request: Request) {
           tags: listingData.tags,
           vendorName: vendor.business_name,
           vendorSlug: vendor.slug,
+        });
+
+        await alertVendorFollowers({
+          vendorId,
+          vendorName: vendor.business_name,
+          listingId: listingData.id,
+          listingSlug: (listingRow.slug as string) || null,
+          listingTitle: listingData.title,
+          listingCreatedAt: (listingRow.created_at as string) || null,
         });
       }
     }

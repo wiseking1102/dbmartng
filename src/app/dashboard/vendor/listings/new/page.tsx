@@ -1,5 +1,6 @@
 "use client";
 
+import MediaLinkField from "@/components/media/MediaLinkField";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -66,6 +67,7 @@ export default function NewListingPage() {
 
   const [imageUrl, setImageUrl] = useState("");
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [videoUrls, setVideoUrls] = useState<string[]>([]);
 
   /*
    * Vendor listing creation is vendor-only.
@@ -437,6 +439,7 @@ export default function NewListingPage() {
           isService: listingType === "service",
           tags,
           imageUrls,
+          videoUrls,
         }),
       });
 
@@ -796,87 +799,12 @@ export default function NewListingPage() {
                   Images
                 </h2>
 
-                <div>
-                  <label className="block text-sm font-semibold text-brand-navy mb-1">
-                    Image URL
-                  </label>
+                <MediaLinkField kind="image" urls={imageUrls} onChange={setImageUrls} max={8} allowDirectUpload />
 
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="url"
-                      placeholder="https://..."
-                      value={imageUrl}
-                      onChange={(e) => setImageUrl(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleAddImageUrl();
-                        }
-                      }}
-                      className="flex-1 px-4 py-3 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold bg-white"
-                    />
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleAddImageUrl}
-                    >
-                      <Plus className="h-4 w-4 mr-1" />
-                      Add
-                    </Button>
-                  </div>
-
-                  <label className="mt-3 flex h-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-brand-navy/40 font-semibold text-brand-navy focus-within:ring-2 focus-within:ring-brand-gold">
-                    {uploading ? "Uploading…" : "Upload photos from your phone"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      multiple
-                      disabled={uploading}
-                      className="sr-only"
-                      onChange={(e) => {
-                        handleFiles(e.target.files);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Up to 8 photos, 5 MB each. You can also paste image links above.
-                  </p>
-                </div>
-
-                {imageUrls.length > 0 && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                    {imageUrls.map((url, index) => (
-                      <div
-                        key={`${url}-${index}`}
-                        className="relative aspect-square rounded-2xl overflow-hidden border border-gray-200 group bg-gray-100"
-                      >
-                        <img
-                          src={url}
-                          alt={`Listing preview ${index + 1}`}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            e.currentTarget.style.opacity = "0.35";
-                          }}
-                        />
-
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveImage(index)}
-                          aria-label={`Remove image ${index + 1}`}
-                          className="absolute top-2 right-2 bg-red-600 text-white p-1.5 rounded-full opacity-90 hover:opacity-100"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-
-                        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] px-2 py-1">
-                          Image {index + 1}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <h2 className="text-lg font-bold text-brand-navy font-display border-b border-gray-100 pb-3 pt-4">
+                  Videos
+                </h2>
+                <MediaLinkField kind="video" urls={videoUrls} onChange={setVideoUrls} max={3} />
               </div>
 
               {/* Tags */}
