@@ -13,6 +13,10 @@ type Props = {
   max: number;
   /** Image only: also allow uploading straight from the phone (stored on DBMart). */
   allowDirectUpload?: boolean;
+  /** Storage bucket for photo uploads (default listing-images). */
+  bucket?: string;
+  /** One file only: a new upload replaces the old one instead of being blocked. */
+  single?: boolean;
 };
 
 /**
@@ -22,7 +26,7 @@ type Props = {
  *     and adds it automatically. (imgg.fr has no redirect or API, so the clipboard is the bridge.)
  *  3. "Paste link" and typing a link still work as fallbacks.
  */
-export default function MediaLinkField({ kind, urls, onChange, max }: Props) {
+export default function MediaLinkField({ kind, urls, onChange, max, bucket, single }: Props) {
   const [waiting, setWaiting] = useState(false);
   const [manual, setManual] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -93,13 +97,14 @@ export default function MediaLinkField({ kind, urls, onChange, max }: Props) {
     if (!files?.length) return;
     setUploading(true);
     try {
-      for (const file of Array.from(files).slice(0, max - urlsRef.current.length)) {
+      for (const file of Array.from(files).slice(0, single ? 1 : max - urlsRef.current.length)) {
         const form = new FormData();
         form.append("file", file);
+        if (bucket) form.append("bucket", bucket);
         const res = await fetch("/api/upload", { method: "POST", body: form });
         const json = await res.json().catch(() => null);
         if (!res.ok) throw new Error(json?.error || "Upload failed.");
-        onChange([...urlsRef.current, json.url]);
+        onChange(single ? [json.url] : [...urlsRef.current, json.url]);
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed.");
@@ -135,17 +140,17 @@ export default function MediaLinkField({ kind, urls, onChange, max }: Props) {
     }
   };
 
-  const full = urls.length >= max;
+  const full = !single && urls.length >= max;
 
   return (
     <div className="space-y-3">
       <label className="press flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-gold px-4 font-semibold text-brand-navy focus-within:ring-2 focus-within:ring-brand-navy">
         {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-        {uploading ? "Uploading… keep this page open" : kind === "image" ? "Add photos from your phone" : "Add video from your phone"}
+        {uploading ? "Uploading… keep this page open" : kind === "image" ? single ? (urls.length ? "Change photo" : "Upload photo") : "Add photos from your phone" : "Add video from your phone"}
         <input
           type="file"
           accept={kind === "image" ? "image/jpeg,image/png,image/webp" : "video/mp4,video/webm,video/quicktime"}
-          multiple
+          multiple={!single}
           disabled={uploading || full}
           className="sr-only"
           onChange={(e) => {
@@ -176,6 +181,7 @@ export default function MediaLinkField({ kind, urls, onChange, max }: Props) {
         </p>
       )}
 
+      {kind === "video" && (
       <div className="flex gap-2">
         <input
           type="url"
@@ -199,6 +205,7 @@ export default function MediaLinkField({ kind, urls, onChange, max }: Props) {
           <Plus className="mr-1 h-4 w-4" /> Add
         </button>
       </div>
+      )}
       <p className="text-xs text-gray-500">
         Up to {max} {label}s. {kind === "video" ? "Up to 50 MB here (MP4, WebM, MOV). Bigger files: imgg.fr takes up to 100 MB." : "JPEG, PNG or WebP, up to 5 MB each."}
       </p>

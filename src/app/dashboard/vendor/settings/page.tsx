@@ -1,5 +1,6 @@
 "use client";
 
+import MediaLinkField from "@/components/media/MediaLinkField";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -181,33 +182,17 @@ export default function VendorSettingsPage() {
               {/* Branding */}
               <div className="glass rounded-3xl p-6 sm:p-8 space-y-5">
                 <h2 className="text-lg font-bold text-brand-navy font-display border-b border-gray-100 pb-3">
-                  Logo & Branding URLs
+                  Logo & Branding
                 </h2>
 
                 <div>
-                  <label className="block text-sm font-semibold text-brand-navy mb-1">
-                    Logo Image URL
-                  </label>
-                  <input
-                    type="url"
-                    placeholder="https://..."
-                    value={logoUrl}
-                    onChange={(e) => setLogoUrl(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold bg-white"
-                  />
+                  <p className="block text-sm font-semibold text-brand-navy mb-2">Logo</p>
+                  <MediaLinkField kind="image" single bucket="vendor-logos" urls={logoUrl ? [logoUrl] : []} onChange={(u) => setLogoUrl(u[0] ?? "")} max={1} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-brand-navy mb-1">
-                    Cover Banner Image URL
-                  </label>
-                  <input
-                    type="url"
-                    placeholder="https://..."
-                    value={coverImageUrl}
-                    onChange={(e) => setCoverImageUrl(e.target.value)}
-                    className="w-full px-4 py-3 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold bg-white"
-                  />
+                  <p className="block text-sm font-semibold text-brand-navy mb-2">Cover banner</p>
+                  <MediaLinkField kind="image" single bucket="vendor-cover" urls={coverImageUrl ? [coverImageUrl] : []} onChange={(u) => setCoverImageUrl(u[0] ?? "")} max={1} />
                 </div>
               </div>
 
