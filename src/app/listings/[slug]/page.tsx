@@ -35,15 +35,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const adminClient = createAdminClient();
   const { data: listing } = await (adminClient
     .from("listings")
-    .select("title, description, image_urls, vendor_profiles(business_name)")
+    .select("title, description, image_urls, status, vendor_profiles(business_name)")
     .eq("slug", slug)
-    .maybeSingle() as never) as unknown as { data: { title: string; description: string; image_urls: string[]; vendor_profiles: { business_name: string } } | null };
+    .maybeSingle() as never) as unknown as { data: { title: string; description: string; image_urls: string[]; status?: string; vendor_profiles: { business_name: string } } | null };
 
   if (!listing) {
-    return { title: "Listing Not Found — DBMartNG" };
+    return { title: "Listing Not Found — DBMartNG", robots: { index: false } };
   }
 
   return {
+    // Only approved listings belong in Google; anything else stays out of the index.
+    ...(listing.status !== "approved" ? { robots: { index: false, follow: false } } : {}),
     title: `${listing.title} — ${listing.vendor_profiles?.business_name || "DBMartNG"}`,
     description: listing.description || `View ${listing.title} on DBMartNG.`,
     openGraph: {
