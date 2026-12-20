@@ -188,19 +188,19 @@ export async function generateMetadata({
 
     const { data } = await supabase
       .from("vendor_profiles")
-      .select("business_name, description, city, state")
+      .select("business_name, description, city, state, is_verified")
       .eq("slug", slug)
       .maybeSingle();
 
     const vendor = data as unknown as
       | Pick<
           VendorRow,
-          "business_name" | "description" | "city" | "state"
+          "business_name" | "description" | "city" | "state" | "is_verified"
         >
       | null;
 
     if (!vendor) {
-      return { title: "Vendor not found | DBMartNG" };
+      return { title: "Vendor not found | DBMartNG", robots: { index: false } };
     }
 
     const location = [vendor.city, vendor.state]
@@ -208,6 +208,8 @@ export async function generateMetadata({
       .join(", ");
 
     return {
+      // The sitemap lists verified vendors only; keep unverified profiles out of Google.
+      ...(vendor.is_verified ? {} : { robots: { index: false, follow: true } }),
       title: `${vendor.business_name} | DBMartNG`,
       description:
         vendor.description ||

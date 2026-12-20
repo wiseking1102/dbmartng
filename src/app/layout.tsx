@@ -13,6 +13,8 @@ import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://dbmart.ng"),
+  // Every page canonicalises to its own clean URL (query strings dropped).
+  alternates: { canonical: "./" },
   authors: [
     { name: "Gold Dylan", url: "https://dbmart.ng/about#credits" },
     { name: "Brume Kediehor", url: "https://dbmart.ng/about#credits" },

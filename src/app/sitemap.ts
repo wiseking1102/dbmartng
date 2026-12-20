@@ -66,11 +66,6 @@ const staticRoutes: SitemapEntry[] = [
     changeFrequency: "yearly",
     priority: 0.4,
   },
-  {
-    url: `${BASE_URL}/legal/data-policy`,
-    changeFrequency: "yearly",
-    priority: 0.4,
-  },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -92,7 +87,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      */
     const categoriesPromise = supabase
       .from("categories")
-      .select("slug, created_at")
+      .select("id, slug, created_at")
       .not("slug", "is", null);
 
     /*
@@ -115,7 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      */
     const listingsPromise = supabase
       .from("listings")
-      .select("slug, updated_at")
+      .select("slug, updated_at, category_id")
       .eq("status", "approved")
       .not("slug", "is", null);
 
@@ -133,8 +128,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      * Categories
      */
     if (!categoriesError && categories) {
+      // Empty categories are thin pages (noindex), so they stay out of the sitemap.
+      const usedCategoryIds = new Set(
+        (listings ?? []).map((l: { category_id?: string | null }) => l.category_id).filter(Boolean)
+      );
       const categoryRoutes: SitemapEntry[] = categories
-        .filter((category) => category.slug)
+        .filter((category) => category.slug && usedCategoryIds.has(category.id))
         .map((category) => ({
           url: `${BASE_URL}/categories/${encodeURIComponent(
             String(category.slug)

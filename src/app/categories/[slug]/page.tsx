@@ -28,15 +28,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const adminClient = createAdminClient();
   const { data: category } = await (adminClient
     .from("categories")
-    .select("name, description")
+    .select("id, name, description")
     .eq("slug", slug)
-    .maybeSingle() as never) as unknown as { data: { name: string; description: string } | null };
+    .maybeSingle() as never) as unknown as { data: { id: string; name: string; description: string } | null };
 
   if (!category) {
-    return { title: "Category Not Found — DBMartNG" };
+    return { title: "Category Not Found — DBMartNG", robots: { index: false } };
   }
 
+  // An empty category is a thin page: Google reports those as "soft 404", so keep it out of the index.
+  const { count } = await adminClient
+    .from("listings")
+    .select("id", { count: "exact", head: true })
+    .eq("category_id", category.id)
+    .eq("status", "approved");
+
   return {
+    ...((count ?? 0) === 0 ? { robots: { index: false, follow: true } } : {}),
     title: `${category.name} — Verified Nigerian Businesses & Products`,
     description:
       category.description ||
