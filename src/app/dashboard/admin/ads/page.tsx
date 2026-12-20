@@ -1,5 +1,6 @@
 "use client";
 
+import MediaLinkField from "@/components/media/MediaLinkField";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -651,15 +652,11 @@ export default function AdminAdsPage() {
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4"
                 />
 
-                {/* Banner URL */}
-                <label className="block text-sm font-medium text-brand-navy mb-1.5">Banner Image URL</label>
-                <input
-                  type="url"
-                  value={companyForm.bannerUrl}
-                  onChange={(e) => setCompanyForm({ ...companyForm, bannerUrl: e.target.value })}
-                  placeholder="https://example.com/banner.jpg"
-                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4"
-                />
+                {/* Banner image */}
+                <p className="block text-sm font-medium text-brand-navy mb-1.5">Banner image</p>
+                <div className="mb-4">
+                  <MediaLinkField kind="image" single bucket="company-ads" urls={companyForm.bannerUrl ? [companyForm.bannerUrl] : []} onChange={(u) => setCompanyForm({ ...companyForm, bannerUrl: u[0] ?? "" })} max={1} />
+                </div>
 
                 {/* Destination URL */}
                 <label className="block text-sm font-medium text-brand-navy mb-1.5">Destination URL *</label>
