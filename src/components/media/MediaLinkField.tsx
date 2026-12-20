@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, ClipboardPaste, Loader2, Plus, X, Film } from "lucide-react";
+import { ExternalLink, Loader2, Plus, X, Film } from "lucide-react";
 import { toast } from "sonner";
 import { IMGG_URL, isImggUrl } from "@/lib/media";
+import { createClient } from "@/lib/supabase/client";
 
 type Props = {
   kind: "image" | "video";
@@ -21,7 +22,7 @@ type Props = {
  *     and adds it automatically. (imgg.fr has no redirect or API, so the clipboard is the bridge.)
  *  3. "Paste link" and typing a link still work as fallbacks.
  */
-export default function MediaLinkField({ kind, urls, onChange, max, allowDirectUpload }: Props) {
+export default function MediaLinkField({ kind, urls, onChange, max }: Props) {
   const [waiting, setWaiting] = useState(false);
   const [manual, setManual] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -107,46 +108,64 @@ export default function MediaLinkField({ kind, urls, onChange, max, allowDirectU
     }
   };
 
+  const handleVideos = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setUploading(true);
+    try {
+      for (const file of Array.from(files).slice(0, max - urlsRef.current.length)) {
+        if (file.size > 50 * 1024 * 1024) {
+          toast.error(`${file.name} is over 50 MB. Use imgg.fr for bigger videos.`);
+          continue;
+        }
+        const res = await fetch("/api/upload/video", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: file.name, type: file.type, size: file.size }),
+        });
+        const j = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(j?.error || "Upload failed.");
+        const { error } = await createClient().storage.from("listing-videos").uploadToSignedUrl(j.path, j.token, file, { contentType: file.type });
+        if (error) throw new Error("Upload failed. Check your connection and try again.");
+        onChange([...urlsRef.current, j.publicUrl]);
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const full = urls.length >= max;
 
   return (
     <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-2">
+      <label className="press flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-gold px-4 font-semibold text-brand-navy focus-within:ring-2 focus-within:ring-brand-navy">
+        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+        {uploading ? "Uploading… keep this page open" : kind === "image" ? "Add photos from your phone" : "Add video from your phone"}
+        <input
+          type="file"
+          accept={kind === "image" ? "image/jpeg,image/png,image/webp" : "video/mp4,video/webm,video/quicktime"}
+          multiple
+          disabled={uploading || full}
+          className="sr-only"
+          onChange={(e) => {
+            if (kind === "image") handleFiles(e.target.files);
+            else handleVideos(e.target.files);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {kind === "video" && (
         <button
           type="button"
           onClick={openImgg}
           disabled={full}
-          className="press flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand-gold px-4 font-semibold text-brand-navy disabled:opacity-50"
+          className="press flex h-11 w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand-navy/30 px-4 text-sm font-semibold text-brand-navy disabled:opacity-50"
         >
           <ExternalLink className="h-4 w-4" />
-          Upload {label} on imgg.fr
+          Video over 50 MB? Upload on imgg.fr
         </button>
-        {allowDirectUpload ? (
-          <label className="press flex h-12 cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-brand-navy/40 font-semibold text-brand-navy focus-within:ring-2 focus-within:ring-brand-gold">
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Or pick from your phone"}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              disabled={uploading || full}
-              className="sr-only"
-              onChange={(e) => {
-                handleFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </label>
-        ) : (
-          <button
-            type="button"
-            onClick={() => readClipboard(true)}
-            className="press flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-brand-navy/40 font-semibold text-brand-navy"
-          >
-            <ClipboardPaste className="h-4 w-4" />
-            Paste copied link
-          </button>
-        )}
-      </div>
+      )}
 
       {waiting && (
         <p className="rounded-2xl bg-brand-gold/15 px-4 py-3 text-sm text-brand-navy">
@@ -161,7 +180,7 @@ export default function MediaLinkField({ kind, urls, onChange, max, allowDirectU
         <input
           type="url"
           inputMode="url"
-          placeholder={`Or paste a ${label} link (https://…)`}
+          placeholder={`Or paste a ${label} link`}
           value={manual}
           onChange={(e) => setManual(e.target.value)}
           onKeyDown={(e) => {
@@ -181,7 +200,7 @@ export default function MediaLinkField({ kind, urls, onChange, max, allowDirectU
         </button>
       </div>
       <p className="text-xs text-gray-500">
-        Up to {max} {label}s. {kind === "video" ? "imgg.fr accepts videos up to 100 MB (MP4, WebM, MOV)." : "imgg.fr accepts images up to 10 MB."}
+        Up to {max} {label}s. {kind === "video" ? "Up to 50 MB here (MP4, WebM, MOV). Bigger files: imgg.fr takes up to 100 MB." : "JPEG, PNG or WebP, up to 5 MB each."}
       </p>
 
       {urls.length > 0 && (
