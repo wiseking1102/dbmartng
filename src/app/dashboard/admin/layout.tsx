@@ -2,7 +2,7 @@
 
 import {
   LayoutDashboard, Users, Package, CreditCard, Shield, Megaphone, FileText, Settings,
-  Flag, AlertTriangle, BarChart3, BadgeCheck, Tags, Repeat,
+  Flag, Mail, AlertTriangle, BarChart3, BadgeCheck, Tags, Repeat,
 } from "lucide-react";
 import GlassTabBar, { type TabItem } from "@/components/dashboard/GlassTabBar";
 import { useAuth } from "@/hooks/useAuth";
@@ -19,6 +19,7 @@ const MORE: TabItem[] = [
   { href: `${B}/subscriptions`, label: "Plans", icon: Repeat },
   { href: `${B}/reports`, label: "Reports", icon: Flag },
   { href: `${B}/badges`, label: "Badges", icon: BadgeCheck },
+  { href: `${B}/messages`, label: "Messages", icon: Mail },
   { href: `${B}/ads`, label: "Ads", icon: Megaphone },
   { href: `${B}/jobs`, label: "Jobs", icon: FileText },
   { href: `${B}/alerts`, label: "Alerts", icon: AlertTriangle },
@@ -26,7 +27,7 @@ const MORE: TabItem[] = [
   { href: `${B}/sub-admins`, label: "Sub-admins", icon: Shield },
   { href: `${B}/settings`, label: "Settings", icon: Settings },
 ];
-const FULL_ADMIN_ONLY = new Set([`${B}/sub-admins`, `${B}/settings`, `${B}/subscriptions`]);
+const FULL_ADMIN_ONLY = new Set([`${B}/messages`, `${B}/sub-admins`, `${B}/settings`, `${B}/subscriptions`]);
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { role } = useAuth();

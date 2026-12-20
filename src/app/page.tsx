@@ -91,7 +91,7 @@ export default async function HomePage() {
               <Link href="/auth?type=vendor" className="btn-gold mt-6 h-12 px-7">Open your store</Link>
             </div>
           ) : (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {vendors.map((v) => {
                 const image = v.cover_image_url || v.logo_url;
                 const rating = ratingFor(v.id);

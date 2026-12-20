@@ -450,3 +450,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { box-shadow: 
 }
 
 body[data-overlay] .glass-bar { display: none; }
+
+/* ── Mobile overflow guard ──
+   A grid with no base column class gets an implicit "auto" column that grows to the widest
+   unbreakable word (e.g. a long business name), pushing the card off-screen and making the
+   browser zoom out. Force single flexible columns below `sm`, let grid children shrink, and
+   never let the page scroll sideways. */
+@media (max-width: 639px) {
+  .grid:not([class~="grid-cols-1"]):not([class~="grid-cols-2"]):not([class~="grid-cols-3"]):not([class~="grid-cols-4"]):not([class~="grid-cols-5"]):not([class~="grid-cols-6"]):not([class~="grid-cols-12"]):not([class*="grid-cols-["]):not([class~="grid-flow-col"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.grid > * { min-width: 0; }
+h1, h2, h3, h4, p, li { overflow-wrap: break-word; }
+html, body { overflow-x: clip; }

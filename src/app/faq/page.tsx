@@ -5,6 +5,10 @@ import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import { HelpCircle } from "lucide-react";
 import { FAQPageJsonLd } from "@/components/seo/JsonLd";
+import { getProPrice, getFreeListingLimit } from "@/lib/platform-settings";
+
+// Prices and limits come from Admin > Settings, so never serve this page from a build-time cache.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -17,7 +21,7 @@ export const metadata: Metadata = {
   },
 };
 
-const faqs = [
+const baseFaqs = [
   {
     q: "How do I sign up on DBMartNG?",
     a: "Signing up is quick and free. Click the 'Get Started' button on the homepage, choose whether you're a buyer or a vendor, and fill out the registration form. You'll receive a confirmation email to verify your account. Once verified, you're good to go!",
@@ -28,7 +32,7 @@ const faqs = [
   },
   {
     q: "How much does it cost to use DBMartNG?",
-    a: "DBMartNG offers a Free tier and a Pro tier. The Free tier lets you create a basic profile with up to 5 listings at no cost. The Pro tier (₦5,000/month) unlocks unlimited listings, analytics, messaging, promoted placements, and more. Every new vendor gets a 30-day full-access trial — no credit card required.",
+    a: "DBMartNG offers a Free tier and a Pro tier. The Free tier lets you create a basic profile with up to {{LIMIT}} listings at no cost. The Pro tier (₦{{PRICE}}/month) unlocks unlimited listings, analytics, messaging, promoted placements, and more. Every new vendor gets a 30-day full-access trial — no credit card required.",
   },
   {
     q: "What payment methods do you accept?",
@@ -52,7 +56,10 @@ const faqs = [
   },
 ];
 
-export default function FAQPage() {
+export default async function FAQPage() {
+  const price = (await getProPrice()).toLocaleString("en-NG");
+  const limit = String(await getFreeListingLimit());
+  const faqs = baseFaqs.map((f) => ({ ...f, a: f.a.replace("{{PRICE}}", price).replace("{{LIMIT}}", limit) }));
   return (
     <>
       {/* JSON-LD Structured Data */}

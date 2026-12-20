@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
 import { clearSettingsCache } from "@/lib/platform-settings";
+import { revalidatePath } from "next/cache";
 
 // GET /api/admin/settings — Fetch all platform settings
 export async function GET(request: Request) {
@@ -88,6 +89,7 @@ export async function PATCH(request: Request) {
     }
 
     clearSettingsCache();
+    for (const path of ["/", "/pricing", "/faq"]) revalidatePath(path);
 
     // Audit log
     await adminClient.from("admin_audit_log").insert({

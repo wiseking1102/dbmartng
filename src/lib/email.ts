@@ -214,3 +214,39 @@ export const emailTemplates = {
     return { subject: `[DBMart alert] ${title}`, html: layout({ tone: "alert", title, body: p(esc(detail)), cta: { label: "Open admin", path: "/dashboard/admin" } }) };
   },
 };
+
+/**
+ * Bulk send via Resend's batch endpoint (up to 100 emails per request, one email per recipient
+ * so nobody sees anyone else's address). Returns how many were accepted.
+ */
+export async function sendBulkEmails(
+  messages: { to: string; subject: string; html: string }[]
+): Promise<{ sent: number; failed: number; error?: string }> {
+  const key = await getApiKey();
+  if (!key) return { sent: 0, failed: messages.length, error: "No Resend API key configured" };
+  const from = await getFromAddress();
+  let sent = 0;
+  let failed = 0;
+  let error: string | undefined;
+  for (let i = 0; i < messages.length; i += 100) {
+    const chunk = messages.slice(i, i + 100);
+    try {
+      const res = await fetch(`${RESEND_API}/emails/batch`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify(chunk.map((m) => ({ from, to: [m.to], subject: m.subject, html: m.html }))),
+      });
+      if (res.ok) sent += chunk.length;
+      else {
+        failed += chunk.length;
+        const d = await res.json().catch(() => null);
+        error = d?.message || `Resend error ${res.status}`;
+      }
+    } catch {
+      failed += chunk.length;
+      error = "Could not reach Resend";
+    }
+    if (i + 100 < messages.length) await new Promise((r) => setTimeout(r, 600));
+  }
+  return { sent, failed, error };
+}

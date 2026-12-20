@@ -21,6 +21,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { formatNaira } from "@/lib/utils";
+import { shouldSkipOptimization } from "@/lib/media";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ProductJsonLd, BreadcrumbListJsonLd } from "@/components/seo/JsonLd";
 import { ContactClickLink } from "@/components/engagement/ContactClickLink";
@@ -180,6 +181,7 @@ export default async function ListingDetailPage({ params }: Props) {
                   fill
                   className="object-cover"
                   priority
+                  unoptimized={shouldSkipOptimization(mainImage)}
                 />
                 {listing.is_service && (
                   <span className="absolute top-4 left-4 bg-brand-navy text-white text-xs font-bold px-3 py-1.5 rounded-full shadow">
@@ -201,9 +203,28 @@ export default async function ListingDetailPage({ params }: Props) {
                       key={i}
                       className="relative w-20 h-20 rounded-xl overflow-hidden shrink-0 border border-gray-200"
                     >
-                      <Image src={img} alt={`Thumbnail ${i}`} fill className="object-cover" />
+                      <Image src={img} alt={`Thumbnail ${i}`} fill className="object-cover" unoptimized={shouldSkipOptimization(img)} />
                     </div>
                   ))}
+                </div>
+              )}
+
+              {/* Product / service videos */}
+              {Array.isArray(listing.video_urls) && listing.video_urls.length > 0 && (
+                <div className="space-y-3">
+                  <h2 className="text-lg font-bold text-brand-navy font-display">Videos</h2>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {(listing.video_urls as string[]).map((v) => (
+                      <video
+                        key={v}
+                        src={v}
+                        controls
+                        preload="metadata"
+                        playsInline
+                        className="w-full rounded-2xl bg-black aspect-video"
+                      />
+                    ))}
+                  </div>
                 </div>
               )}
 

@@ -4,6 +4,7 @@ import { useScrollLock } from "@/lib/useScrollLock";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import MediaLinkField from "@/components/media/MediaLinkField";
 
 type ListingStatus = "pending_review" | "approved" | "rejected" | "flagged";
 
@@ -17,6 +18,8 @@ type Listing = {
   price_period: string | null;
   is_service: boolean;
   tags: string[] | null;
+  image_urls?: string[] | null;
+  video_urls?: string[] | null;
   status: ListingStatus;
   status_reason: string | null;
   created_at: string;
@@ -148,6 +151,8 @@ export default function VendorListingsPage() {
   }, [showModal]);
   useScrollLock(showModal);
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
+  const [mediaImages, setMediaImages] = useState<string[]>([]);
+  const [mediaVideos, setMediaVideos] = useState<string[]>([]);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
 
   const isVendor = role === "vendor";
@@ -344,6 +349,8 @@ export default function VendorListingsPage() {
   function resetForm() {
     setForm(EMPTY_FORM);
     setEditingListing(null);
+    setMediaImages([]);
+    setMediaVideos([]);
   }
 
   function openCreateModal() {
@@ -355,6 +362,8 @@ export default function VendorListingsPage() {
 
   function openEditModal(listing: Listing) {
     setEditingListing(listing);
+    setMediaImages(listing.image_urls ?? []);
+    setMediaVideos(listing.video_urls ?? []);
 
     setForm({
       title: listing.title ?? "",
@@ -451,7 +460,7 @@ export default function VendorListingsPage() {
       const token = await getAccessToken();
 
       const body = {
-        ...(editingListing ? { id: editingListing.id } : {}),
+        ...(editingListing ? { id: editingListing.id, listingId: editingListing.id } : {}),
         title,
         description,
         price,
@@ -459,6 +468,8 @@ export default function VendorListingsPage() {
         categoryId: form.categoryId,
         isService: form.isService,
         tags,
+        ...(editingListing || mediaImages.length ? { imageUrls: mediaImages } : {}),
+        ...(editingListing || mediaVideos.length ? { videoUrls: mediaVideos } : {}),
       };
 
       const response = await fetch("/api/vendor/listings", {
@@ -1053,6 +1064,16 @@ export default function VendorListingsPage() {
                 <p className="mt-1 text-xs text-gray-400">
                   Separate tags with commas. Maximum 20 tags.
                 </p>
+              </div>
+
+              <div>
+                <p className="mb-2 text-sm font-semibold text-gray-800">Photos</p>
+                <MediaLinkField kind="image" urls={mediaImages} onChange={setMediaImages} max={8} allowDirectUpload />
+              </div>
+
+              <div>
+                <p className="mb-2 text-sm font-semibold text-gray-800">Videos</p>
+                <MediaLinkField kind="video" urls={mediaVideos} onChange={setMediaVideos} max={3} />
               </div>
 
               {error && (
