@@ -149,7 +149,7 @@ export default function MediaLinkField({ kind, urls, onChange, max, bucket, sing
         {uploading ? "Uploading… keep this page open" : kind === "image" ? single ? (urls.length ? "Change photo" : "Upload photo") : "Add photos from your phone" : "Add video from your phone"}
         <input
           type="file"
-          accept={kind === "image" ? "image/jpeg,image/png,image/webp" : "video/mp4,video/webm,video/quicktime"}
+          accept={kind === "image" ? "image/jpeg,image/png,image/webp,image/gif" : "video/mp4,video/webm,video/quicktime"}
           multiple={!single}
           disabled={uploading || full}
           className="sr-only"
@@ -207,7 +207,7 @@ export default function MediaLinkField({ kind, urls, onChange, max, bucket, sing
       </div>
       )}
       <p className="text-xs text-gray-500">
-        Up to {max} {label}s. {kind === "video" ? "Up to 50 MB here (MP4, WebM, MOV). Bigger files: imgg.fr takes up to 100 MB." : "JPEG, PNG or WebP, up to 5 MB each."}
+        Up to {max} {label}s. {kind === "video" ? "Up to 50 MB here (MP4, WebM, MOV). Bigger files: imgg.fr takes up to 100 MB." : "JPEG, PNG, WebP or GIF, up to 5 MB each."}
       </p>
 
       {urls.length > 0 && (
