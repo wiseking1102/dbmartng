@@ -1,5 +1,7 @@
 "use client";
 
+import BottomSheet from "@/components/ui/BottomSheet";
+import { AdCard } from "@/components/ads/AdSlot";
 import MediaLinkField from "@/components/media/MediaLinkField";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
@@ -80,6 +82,7 @@ interface CompanyAd {
   cta_label?: string | null;
   mobile_banner_url?: string | null;
   placements?: string[] | null;
+  media_urls?: string[] | null;
   target_category_id?: string | null;
   priority?: number | null;
   open_in_new_tab?: boolean | null;
@@ -116,6 +119,8 @@ export default function AdminAdsPage() {
   const [activeTab, setActiveTab] = useState<Tab>("requests");
   const [adRequests, setAdRequests] = useState<AdRequest[]>([]);
   const [companyAds, setCompanyAds] = useState<CompanyAd[]>([]);
+  const [adImages, setAdImages] = useState<string[]>([]);
+  const [adVideos, setAdVideos] = useState<string[]>([]);
   const [adCategories, setAdCategories] = useState<{ id: string; name: string }[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -202,11 +207,16 @@ export default function AdminAdsPage() {
   const openCreateModal = () => {
     setEditingCompanyAd(null);
     setCompanyForm(emptyCompanyAdForm);
+    setAdImages([]);
+    setAdVideos([]);
     setShowCompanyModal(true);
   };
 
   const openEditModal = (ad: CompanyAd) => {
     setEditingCompanyAd(ad.id);
+    const media = ad.media_urls?.length ? ad.media_urls : ad.banner_url ? [ad.banner_url] : [];
+    setAdImages(media.filter((u) => !/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)));
+    setAdVideos(media.filter((u) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)));
     setCompanyForm({
       title: ad.title,
       bannerUrl: ad.banner_url || "",
@@ -243,11 +253,12 @@ export default function AdminAdsPage() {
             adId: editingCompanyAd,
             adminUserId: user?.id,
             title: companyForm.title.trim(),
-            bannerUrl: companyForm.bannerUrl.trim() || null,
+            bannerUrl: adImages[0] ?? null,
             destinationUrl: companyForm.destinationUrl.trim(),
             startsAt: new Date(companyForm.startsAt).toISOString(),
             endsAt: new Date(`${companyForm.endsAt}T23:59:59`).toISOString(),
             isActive: companyForm.isActive,
+            mediaUrls: [...adImages, ...adVideos],
             description: companyForm.description,
             sponsorName: companyForm.sponsorName,
             ctaLabel: companyForm.ctaLabel,
@@ -273,12 +284,13 @@ export default function AdminAdsPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             title: companyForm.title.trim(),
-            bannerUrl: companyForm.bannerUrl.trim() || null,
+            bannerUrl: adImages[0] ?? null,
             destinationUrl: companyForm.destinationUrl.trim(),
             createdBy: user?.id,
             startsAt: new Date(companyForm.startsAt).toISOString(),
             endsAt: new Date(`${companyForm.endsAt}T23:59:59`).toISOString(),
             isActive: companyForm.isActive,
+            mediaUrls: [...adImages, ...adVideos],
             description: companyForm.description,
             sponsorName: companyForm.sponsorName,
             ctaLabel: companyForm.ctaLabel,
@@ -689,18 +701,33 @@ export default function AdminAdsPage() {
           )}
 
           {/* ─── COMPANY AD MODAL (Create/Edit) ────────────── */}
-          {showCompanyModal && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm overflow-y-auto py-8">
-              <div className="bg-white rounded-2xl p-6 max-w-lg w-full mx-4 shadow-xl">
-                <h3 className="font-bold text-brand-navy text-lg mb-1">
-                  {editingCompanyAd ? "Edit Company Ad" : "Create Company Ad"}
-                </h3>
-                <p className="text-sm text-gray-500 mb-6">
-                  {editingCompanyAd
-                    ? "Update the details of this advertisement."
-                    : "Create a new company-wide advertisement banner."}
-                </p>
-
+          <BottomSheet
+            open={showCompanyModal}
+            onClose={() => setShowCompanyModal(false)}
+            title={editingCompanyAd ? "Edit company ad" : "New company ad"}
+            subtitle="Drag the bar to resize. Swipe down to close."
+            footer={
+              <div className="flex gap-3 justify-end">
+                <Button variant="outline" onClick={() => setShowCompanyModal(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={handleCompanySave}
+                    disabled={companySaving || !companyForm.title.trim() || !companyForm.destinationUrl.trim()}
+                  >
+                    {companySaving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : editingCompanyAd ? (
+                      <CheckCircle className="h-4 w-4" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                    {editingCompanyAd ? "Update" : "Create"}
+                  </Button>
+              </div>
+            }
+          >
                 {/* Title */}
                 <label className="block text-sm font-medium text-brand-navy mb-1.5">Title *</label>
                 <input
@@ -711,14 +738,8 @@ export default function AdminAdsPage() {
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4"
                 />
 
-                {/* Banner image */}
-                <p className="block text-sm font-medium text-brand-navy mb-1.5">Banner image</p>
-                <div className="mb-4">
-                  <MediaLinkField kind="image" single bucket="company-ads" urls={companyForm.bannerUrl ? [companyForm.bannerUrl] : []} onChange={(u) => setCompanyForm({ ...companyForm, bannerUrl: u[0] ?? "" })} max={1} />
-                </div>
-
                 {/* Destination URL */}
-                <label className="block text-sm font-medium text-brand-navy mb-1.5">Destination URL *</label>
+                <label className="block text-sm font-medium text-brand-navy mb-1.5">Where the button leads * <span className="font-normal text-gray-400">(the page people land on when they tap the ad)</span></label>
                 <input
                   type="url"
                   value={companyForm.destinationUrl}
@@ -727,17 +748,46 @@ export default function AdminAdsPage() {
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4"
                 />
 
+                {/* Pictures, GIFs and videos */}
+                <div className="rounded-2xl border border-gray-200 p-4 mb-4 space-y-5">
+                  <div>
+                    <p className="text-sm font-semibold text-brand-navy">Pictures and GIFs</p>
+                    <p className="text-xs text-gray-500 mb-2">Add several to make a slideshow. GIFs play and loop on their own. Keep each under 5 MB.</p>
+                    <MediaLinkField kind="image" bucket="company-ads" urls={adImages} onChange={setAdImages} max={5} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-brand-navy">Videos</p>
+                    <p className="text-xs text-gray-500 mb-2">Play automatically, muted and on a loop. Short clips (under 15 seconds) work best.</p>
+                    <MediaLinkField kind="video" urls={adVideos} onChange={setAdVideos} max={2} />
+                  </div>
+                </div>
+
+                {/* Live preview */}
+                <p className="text-sm font-semibold text-brand-navy mb-2">Preview</p>
+                <div className="rounded-3xl border border-brand-navy/10 bg-white shadow-sm overflow-hidden mb-6">
+                  <AdCard
+                    href="#"
+                    newTab={false}
+                    ad={{
+                      id: "preview",
+                      title: companyForm.title,
+                      description: companyForm.description || null,
+                      sponsor_name: companyForm.sponsorName || null,
+                      cta_label: companyForm.ctaLabel,
+                      banner_url: adImages[0] ?? null,
+                      mobile_banner_url: null,
+                      media_urls: [...adImages, ...adVideos],
+                      open_in_new_tab: false,
+                    }}
+                  />
+                </div>
+
                 {/* Sponsor + description */}
                 <label className="block text-sm font-medium text-brand-navy mb-1.5">Sponsor / advertiser name</label>
                 <input type="text" maxLength={80} value={companyForm.sponsorName} onChange={(e) => setCompanyForm({ ...companyForm, sponsorName: e.target.value })} placeholder="Shown after “Sponsored”, e.g. Paystack" className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4" />
 
                 <label className="block text-sm font-medium text-brand-navy mb-1.5">Short description</label>
                 <textarea maxLength={300} rows={2} value={companyForm.description} onChange={(e) => setCompanyForm({ ...companyForm, description: e.target.value })} placeholder="One or two lines that make people tap" className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4" />
-
-                <p className="block text-sm font-medium text-brand-navy mb-1.5">Mobile banner (optional, portrait or square crop)</p>
-                <div className="mb-4">
-                  <MediaLinkField kind="image" single bucket="company-ads" urls={companyForm.mobileBannerUrl ? [companyForm.mobileBannerUrl] : []} onChange={(u) => setCompanyForm({ ...companyForm, mobileBannerUrl: u[0] ?? "" })} max={1} />
-                </div>
 
                 <label className="block text-sm font-medium text-brand-navy mb-1.5">Button text</label>
                 <input type="text" maxLength={24} value={companyForm.ctaLabel} onChange={(e) => setCompanyForm({ ...companyForm, ctaLabel: e.target.value })} placeholder="Learn more" className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4" />
@@ -806,29 +856,7 @@ export default function AdminAdsPage() {
                   </div>
                 </label>
 
-                {/* Actions */}
-                <div className="flex gap-3 justify-end pt-4 border-t border-gray-100">
-                  <Button variant="outline" onClick={() => setShowCompanyModal(false)}>
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="primary"
-                    onClick={handleCompanySave}
-                    disabled={companySaving || !companyForm.title.trim() || !companyForm.destinationUrl.trim()}
-                  >
-                    {companySaving ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : editingCompanyAd ? (
-                      <CheckCircle className="h-4 w-4" />
-                    ) : (
-                      <Plus className="h-4 w-4" />
-                    )}
-                    {editingCompanyAd ? "Update" : "Create"}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
+          </BottomSheet>
 
           {/* Rejection Reason Modal */}
           {showRejectModal && (

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizeMediaUrls } from "@/lib/media";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
 
 
@@ -19,6 +20,12 @@ function extraFields(body: Record<string, unknown>): Record<string, unknown> {
   }
   if (body.targetCategoryId !== undefined) out.target_category_id = typeof body.targetCategoryId === "string" && body.targetCategoryId ? body.targetCategoryId : null;
   if (body.priority !== undefined) out.priority = Math.max(0, Math.min(100, Math.round(Number(body.priority) || 0)));
+  if (body.mediaUrls !== undefined) {
+    const media = normalizeMediaUrls(body.mediaUrls, 7);
+    out.media_urls = media;
+    // Keep banner_url in step with the first picture for older code paths.
+    out.banner_url = media.find((u) => !/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)) ?? null;
+  }
   if (body.openInNewTab !== undefined) out.open_in_new_tab = !!body.openInNewTab;
   return out;
 }

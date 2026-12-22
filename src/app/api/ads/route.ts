@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const db = createAdminClient() as any;
   const { data, error } = await db
     .from("company_ads")
-    .select("id, title, description, sponsor_name, cta_label, banner_url, mobile_banner_url, open_in_new_tab, target_category_id, priority")
+    .select("id, title, description, sponsor_name, cta_label, banner_url, mobile_banner_url, media_urls, open_in_new_tab, target_category_id, priority")
     .eq("is_active", true)
     .lte("starts_at", now)
     .gte("ends_at", now)
