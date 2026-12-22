@@ -21,7 +21,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { formatNaira } from "@/lib/utils";
-import { shouldSkipOptimization } from "@/lib/media";
+import MediaGallery from "@/components/media/MediaGallery";
+import AdSlot from "@/components/ads/AdSlot";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ProductJsonLd, BreadcrumbListJsonLd } from "@/components/seo/JsonLd";
 import { ContactClickLink } from "@/components/engagement/ContactClickLink";
@@ -175,60 +176,31 @@ export default async function ListingDetailPage({ params }: Props) {
           <div className="grid lg:grid-cols-12 gap-8">
             {/* Left 7 Cols: Image & Description */}
             <div className="lg:col-span-7 space-y-6">
-              {/* Main Image */}
-              <div className="relative aspect-4/3 rounded-3xl overflow-hidden glass border border-white/40 shadow-xl">
-                <Image
-                  src={mainImage}
-                  alt={listing.title}
-                  fill
-                  className="object-cover"
-                  priority
-                  unoptimized={shouldSkipOptimization(mainImage)}
-                />
-                {listing.is_service && (
-                  <span className="absolute top-4 left-4 bg-brand-navy text-white text-xs font-bold px-3 py-1.5 rounded-full shadow">
-                    Service Listing
-                  </span>
-                )}
-                {listing.is_featured && (
-                  <span className="absolute top-4 right-4 bg-brand-gold text-brand-navy text-xs font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1">
-                    <Sparkles className="h-3.5 w-3.5 fill-current" /> Featured
-                  </span>
-                )}
-              </div>
+              <MediaGallery
+                title={listing.title}
+                items={[
+                  ...(((listing.image_urls as string[] | null) ?? []).length
+                    ? (listing.image_urls as string[]).map((url) => ({ type: "image" as const, url }))
+                    : [{ type: "image" as const, url: mainImage }]),
+                  ...(((listing.video_urls as string[] | null) ?? []).map((url) => ({ type: "video" as const, url }))),
+                ]}
+                badges={
+                  <>
+                    {listing.is_service && (
+                      <span className="absolute top-4 left-4 z-10 bg-brand-navy text-white text-xs font-bold px-3 py-1.5 rounded-full shadow">
+                        Service Listing
+                      </span>
+                    )}
+                    {listing.is_featured && (
+                      <span className="absolute top-4 right-4 z-10 bg-brand-gold text-brand-navy text-xs font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1">
+                        <Sparkles className="h-3.5 w-3.5 fill-current" /> Featured
+                      </span>
+                    )}
+                  </>
+                }
+              />
 
-              {/* Gallery thumbnails if available */}
-              {listing.image_urls && listing.image_urls.length > 1 && (
-                <div className="flex items-center gap-3 overflow-x-auto pb-2">
-                  {listing.image_urls.map((img: string, i: number) => (
-                    <div
-                      key={i}
-                      className="relative w-20 h-20 rounded-xl overflow-hidden shrink-0 border border-gray-200"
-                    >
-                      <Image src={img} alt={`Thumbnail ${i}`} fill className="object-cover" unoptimized={shouldSkipOptimization(img)} />
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Product / service videos */}
-              {Array.isArray(listing.video_urls) && listing.video_urls.length > 0 && (
-                <div className="space-y-3">
-                  <h2 className="text-lg font-bold text-brand-navy font-display">Videos</h2>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {(listing.video_urls as string[]).map((v) => (
-                      <video
-                        key={v}
-                        src={v}
-                        controls
-                        preload="metadata"
-                        playsInline
-                        className="w-full rounded-2xl bg-black aspect-video"
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
+              <AdSlot placement="listing" categoryId={listing.category_id ?? undefined} />
 
               {/* Details & Description Card */}
               <div className="glass rounded-3xl p-6 sm:p-8 space-y-6">

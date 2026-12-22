@@ -1,3 +1,4 @@
+import AdSlot from "@/components/ads/AdSlot";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "@/components/ui/SafeImage";
@@ -95,7 +96,10 @@ export default async function CategoryDetailPage({ params }: Props) {
     .eq("category_id", category.id)
     .eq("is_verified", true) as never) as unknown as { data: any[] | null };
 
-  const listings = rawListings || [];
+  // Promoted (paid) listings come first while their promotion is running; everything else keeps its order.
+  const nowMs = Date.now();
+  const isLivePromo = (l: any) => l.is_promoted && (!l.promoted_until || new Date(l.promoted_until).getTime() > nowMs);
+  const listings = [...(rawListings || [])].sort((a, b) => Number(isLivePromo(b)) - Number(isLivePromo(a)));
   const vendors = rawVendors || [];
 
   return (
@@ -137,6 +141,10 @@ export default async function CategoryDetailPage({ params }: Props) {
             </div>
           </div>
         </section>
+
+        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8 empty:hidden">
+          <AdSlot placement="category" categoryId={category.id} />
+        </div>
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-12">
           {/* Featured Vendors in Category */}
@@ -223,6 +231,11 @@ export default async function CategoryDetailPage({ params }: Props) {
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
+                      {isLivePromo(listing) && (
+                        <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand-navy shadow">
+                          Sponsored
+                        </span>
+                      )}
                     </div>
                     <div className="p-5 flex flex-col flex-1 justify-between space-y-3">
                       <div>

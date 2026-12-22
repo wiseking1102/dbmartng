@@ -152,6 +152,13 @@ export async function GET(request: Request) {
       .eq("is_sponsored", true)
       .lt("sponsored_until", new Date().toISOString());
 
+    // End expired promoted listings
+    await (adminClient as any)
+      .from("listings")
+      .update({ is_promoted: false })
+      .eq("is_promoted", true)
+      .lt("promoted_until", new Date().toISOString());
+
     return NextResponse.json({
       status: "ok",
       timestamp: new Date().toISOString(),

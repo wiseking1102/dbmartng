@@ -75,6 +75,16 @@ interface CompanyAd {
   is_active: boolean;
   created_at: string;
   creator: CreatorUser;
+  description?: string | null;
+  sponsor_name?: string | null;
+  cta_label?: string | null;
+  mobile_banner_url?: string | null;
+  placements?: string[] | null;
+  target_category_id?: string | null;
+  priority?: number | null;
+  open_in_new_tab?: boolean | null;
+  impressions?: number | null;
+  clicks?: number | null;
 }
 
 type Tab = "requests" | "company";
@@ -88,6 +98,14 @@ const emptyCompanyAdForm = {
   startsAt: new Date().toISOString().slice(0, 10),
   endsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
   isActive: true,
+  description: "",
+  sponsorName: "",
+  ctaLabel: "Learn more",
+  mobileBannerUrl: "",
+  placements: ["home", "browse", "listing", "category"] as string[],
+  targetCategoryId: "",
+  priority: 0,
+  openInNewTab: true,
 };
 
 // ─── Component ───────────────────────────────────────────────
@@ -98,6 +116,7 @@ export default function AdminAdsPage() {
   const [activeTab, setActiveTab] = useState<Tab>("requests");
   const [adRequests, setAdRequests] = useState<AdRequest[]>([]);
   const [companyAds, setCompanyAds] = useState<CompanyAd[]>([]);
+  const [adCategories, setAdCategories] = useState<{ id: string; name: string }[]>([]);
   const [loadingData, setLoadingData] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("pending");
@@ -122,7 +141,10 @@ export default function AdminAdsPage() {
       } else {
         const res = await fetch("/api/admin/ads?tab=company");
         const result = await res.json();
-        if (result.success) setCompanyAds(result.data);
+        if (result.success) {
+          setCompanyAds(result.data);
+          setAdCategories(result.categories ?? []);
+        }
         else toast.error(result.error || "Failed to load company ads");
       }
     } catch {
@@ -192,6 +214,14 @@ export default function AdminAdsPage() {
       startsAt: ad.starts_at.slice(0, 10),
       endsAt: ad.ends_at.slice(0, 10),
       isActive: ad.is_active,
+      description: ad.description || "",
+      sponsorName: ad.sponsor_name || "",
+      ctaLabel: ad.cta_label || "Learn more",
+      mobileBannerUrl: ad.mobile_banner_url || "",
+      placements: ad.placements?.length ? ad.placements : ["home", "browse", "listing", "category"],
+      targetCategoryId: ad.target_category_id || "",
+      priority: ad.priority ?? 0,
+      openInNewTab: ad.open_in_new_tab ?? true,
     });
     setShowCompanyModal(true);
   };
@@ -216,8 +246,16 @@ export default function AdminAdsPage() {
             bannerUrl: companyForm.bannerUrl.trim() || null,
             destinationUrl: companyForm.destinationUrl.trim(),
             startsAt: new Date(companyForm.startsAt).toISOString(),
-            endsAt: new Date(companyForm.endsAt).toISOString(),
+            endsAt: new Date(`${companyForm.endsAt}T23:59:59`).toISOString(),
             isActive: companyForm.isActive,
+            description: companyForm.description,
+            sponsorName: companyForm.sponsorName,
+            ctaLabel: companyForm.ctaLabel,
+            mobileBannerUrl: companyForm.mobileBannerUrl,
+            placements: companyForm.placements,
+            targetCategoryId: companyForm.targetCategoryId,
+            priority: companyForm.priority,
+            openInNewTab: companyForm.openInNewTab,
           }),
         });
         const result = await res.json();
@@ -239,8 +277,16 @@ export default function AdminAdsPage() {
             destinationUrl: companyForm.destinationUrl.trim(),
             createdBy: user?.id,
             startsAt: new Date(companyForm.startsAt).toISOString(),
-            endsAt: new Date(companyForm.endsAt).toISOString(),
+            endsAt: new Date(`${companyForm.endsAt}T23:59:59`).toISOString(),
             isActive: companyForm.isActive,
+            description: companyForm.description,
+            sponsorName: companyForm.sponsorName,
+            ctaLabel: companyForm.ctaLabel,
+            mobileBannerUrl: companyForm.mobileBannerUrl,
+            placements: companyForm.placements,
+            targetCategoryId: companyForm.targetCategoryId,
+            priority: companyForm.priority,
+            openInNewTab: companyForm.openInNewTab,
           }),
         });
         const result = await res.json();
@@ -582,6 +628,19 @@ export default function AdminAdsPage() {
                           {new Date(ad.starts_at).toLocaleDateString()} - {new Date(ad.ends_at).toLocaleDateString()}
                         </div>
 
+                        <div className="grid grid-cols-3 gap-2 mb-3 text-center">
+                          {[
+                            ["Views", (ad.impressions ?? 0).toLocaleString()],
+                            ["Clicks", (ad.clicks ?? 0).toLocaleString()],
+                            ["CTR", (ad.impressions ?? 0) > 0 ? `${(((ad.clicks ?? 0) / (ad.impressions ?? 1)) * 100).toFixed(1)}%` : "–"],
+                          ].map(([k, v]) => (
+                            <div key={k} className="rounded-xl bg-gray-50 py-2">
+                              <p className="text-sm font-bold text-brand-navy">{v}</p>
+                              <p className="text-[11px] text-gray-500">{k}</p>
+                            </div>
+                          ))}
+                        </div>
+
                         <p className="text-xs text-gray-400 mb-3">
                           Created by {ad.creator?.full_name || ad.creator?.email || "Unknown"}
                         </p>
@@ -667,6 +726,49 @@ export default function AdminAdsPage() {
                   placeholder="https://example.com/landing"
                   className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4"
                 />
+
+                {/* Sponsor + description */}
+                <label className="block text-sm font-medium text-brand-navy mb-1.5">Sponsor / advertiser name</label>
+                <input type="text" maxLength={80} value={companyForm.sponsorName} onChange={(e) => setCompanyForm({ ...companyForm, sponsorName: e.target.value })} placeholder="Shown after “Sponsored”, e.g. Paystack" className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4" />
+
+                <label className="block text-sm font-medium text-brand-navy mb-1.5">Short description</label>
+                <textarea maxLength={300} rows={2} value={companyForm.description} onChange={(e) => setCompanyForm({ ...companyForm, description: e.target.value })} placeholder="One or two lines that make people tap" className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4" />
+
+                <p className="block text-sm font-medium text-brand-navy mb-1.5">Mobile banner (optional, portrait or square crop)</p>
+                <div className="mb-4">
+                  <MediaLinkField kind="image" single bucket="company-ads" urls={companyForm.mobileBannerUrl ? [companyForm.mobileBannerUrl] : []} onChange={(u) => setCompanyForm({ ...companyForm, mobileBannerUrl: u[0] ?? "" })} max={1} />
+                </div>
+
+                <label className="block text-sm font-medium text-brand-navy mb-1.5">Button text</label>
+                <input type="text" maxLength={24} value={companyForm.ctaLabel} onChange={(e) => setCompanyForm({ ...companyForm, ctaLabel: e.target.value })} placeholder="Learn more" className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold mb-4" />
+
+                {/* Where it shows */}
+                <p className="block text-sm font-medium text-brand-navy mb-1.5">Where it shows</p>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {[["home", "Homepage"], ["browse", "Browse"], ["listing", "Listing pages"], ["category", "Category pages"]].map(([key, label]) => {
+                    const on = companyForm.placements.includes(key);
+                    return (
+                      <button key={key} type="button" onClick={() => setCompanyForm({ ...companyForm, placements: on ? companyForm.placements.filter((k) => k !== key) : [...companyForm.placements, key] })} className={`px-3 py-1.5 rounded-full text-sm font-medium border ${on ? "bg-brand-navy text-white border-brand-navy" : "bg-white text-gray-600 border-gray-200"}`}>
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <label className="block text-sm font-medium text-brand-navy mb-1.5">Only show on one category (optional)</label>
+                <select value={companyForm.targetCategoryId} onChange={(e) => setCompanyForm({ ...companyForm, targetCategoryId: e.target.value })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-white mb-1">
+                  <option value="">All categories</option>
+                  {adCategories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+                </select>
+                <p className="text-xs text-gray-400 mb-4">Keeps ads relevant. Category-targeted ads appear on listing and category pages in that category only.</p>
+
+                <label className="block text-sm font-medium text-brand-navy mb-1.5">Priority (0 to 100, higher shows first)</label>
+                <input type="number" min={0} max={100} value={companyForm.priority} onChange={(e) => setCompanyForm({ ...companyForm, priority: Number(e.target.value) })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 mb-4" />
+
+                <label className="flex items-center gap-3 mb-4 cursor-pointer">
+                  <input type="checkbox" checked={companyForm.openInNewTab} onChange={(e) => setCompanyForm({ ...companyForm, openInNewTab: e.target.checked })} className="w-4 h-4 rounded border-gray-300" />
+                  <span className="text-sm font-medium text-brand-navy">Open link in a new tab</span>
+                </label>
 
                 {/* Dates */}
                 <div className="grid grid-cols-2 gap-4 mb-4">

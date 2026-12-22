@@ -2,6 +2,36 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
 
+
+const PLACEMENTS = ["home", "browse", "listing", "category"];
+
+/** Validates and normalises the optional company-ad fields shared by create and update. */
+function extraFields(body: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) || null : null);
+  if (body.description !== undefined) out.description = str(body.description, 300);
+  if (body.sponsorName !== undefined) out.sponsor_name = str(body.sponsorName, 80);
+  if (body.ctaLabel !== undefined) out.cta_label = str(body.ctaLabel, 24) || "Learn more";
+  if (body.mobileBannerUrl !== undefined) out.mobile_banner_url = str(body.mobileBannerUrl, 2000);
+  if (body.placements !== undefined && Array.isArray(body.placements)) {
+    const p = (body.placements as unknown[]).filter((x): x is string => typeof x === "string" && PLACEMENTS.includes(x));
+    out.placements = p.length ? p : PLACEMENTS;
+  }
+  if (body.targetCategoryId !== undefined) out.target_category_id = typeof body.targetCategoryId === "string" && body.targetCategoryId ? body.targetCategoryId : null;
+  if (body.priority !== undefined) out.priority = Math.max(0, Math.min(100, Math.round(Number(body.priority) || 0)));
+  if (body.openInNewTab !== undefined) out.open_in_new_tab = !!body.openInNewTab;
+  return out;
+}
+
+function validDestination(url: unknown): boolean {
+  try {
+    const u = new URL(String(url));
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
 // ─── AD REQUESTS ─────────────────────────────────────────────
 
 // GET /api/admin/ads?tab=requests&status=pending — Fetch ad requests
@@ -40,7 +70,8 @@ export async function GET(request: Request) {
         );
       }
 
-      return NextResponse.json({ success: true, data });
+      const { data: categories } = await adminClient.from("categories").select("id, name").order("name");
+      return NextResponse.json({ success: true, data, categories: categories ?? [] });
     }
 
     // Default: fetch ad requests
@@ -283,11 +314,16 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!validDestination(destinationUrl)) {
+      return NextResponse.json({ error: "Destination must be a full web link starting with http:// or https://" }, { status: 400 });
+    }
+
     const adminClient = createAdminClient();
 
     const { data, error } = await adminClient
       .from("company_ads")
       .insert({
+        ...extraFields(body),
         title,
         banner_url: bannerUrl || null,
         destination_url: destinationUrl,
@@ -387,6 +423,10 @@ export async function PUT(request: Request) {
     if (startsAt !== undefined) updateData.starts_at = startsAt;
     if (endsAt !== undefined) updateData.ends_at = endsAt;
     if (isActive !== undefined) updateData.is_active = isActive;
+    if (destinationUrl !== undefined && !validDestination(destinationUrl)) {
+      return NextResponse.json({ error: "Destination must be a full web link starting with http:// or https://" }, { status: 400 });
+    }
+    Object.assign(updateData, extraFields(body));
 
     const { data, error } = await adminClient
       .from("company_ads")

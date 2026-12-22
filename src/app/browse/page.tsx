@@ -1,3 +1,4 @@
+import AdSlot from "@/components/ads/AdSlot";
 import Link from "next/link";
 import Image from "@/components/ui/SafeImage";
 import { Header } from "@/components/layout/header";
@@ -315,6 +316,8 @@ export default async function BrowsePage({
         {/* Filters and Results */}
         <section className="py-8">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-6 empty:hidden"><AdSlot placement="browse" /></div>
+
             {/* Category Pills */}
             <StaggerEntrance>
             <div className="flex flex-wrap gap-2 mb-8">
