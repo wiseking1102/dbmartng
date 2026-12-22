@@ -464,3 +464,7 @@ body[data-overlay] .glass-bar { display: none; }
 .grid > * { min-width: 0; }
 h1, h2, h3, h4, p, li { overflow-wrap: break-word; }
 html, body { overflow-x: clip; }
+
+@keyframes adFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.ad-fade { animation: adFade .4s ease both; }
+@media (prefers-reduced-motion: reduce) { .ad-fade { animation: none; } }

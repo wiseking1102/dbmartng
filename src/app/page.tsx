@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "@/components/ui/SafeImage";
 import { MapPin, Star, ArrowUpRight, BadgeCheck, MessageCircle, Store } from "lucide-react";
+import AdSlot from "@/components/ads/AdSlot";
 import HeroSection from "@/components/home/HeroSection";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -80,6 +81,10 @@ export default async function HomePage() {
             </ul>
           </section>
         )}
+
+        <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 empty:hidden">
+          <AdSlot placement="home" />
+        </div>
 
         <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
           <h2 className="section-title mb-8">New on DBMartNG</h2>
