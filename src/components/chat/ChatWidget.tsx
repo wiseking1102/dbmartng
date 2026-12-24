@@ -430,7 +430,7 @@ export function ChatWidget() {
                     </button>
                   </form>
                   <p className="text-[10px] text-gray-300 mt-2 text-center">
-                    Powered by Gemini AI. Responses are AI-generated.
+                    Powered by DBMart AI. Responses are AI-generated.
                   </p>
                 </div>
               </>

@@ -165,52 +165,112 @@ export async function POST(request: Request) {
       );
     }
 
-    const apiKey = (await aiSetting("ai_api_key", "key")) || process.env.GEMINI_API_KEY || "";
-    const modelName = (await aiSetting("ai_model", "model")) || "gemini-2.0-flash-lite";
-    const genAI = new GoogleGenerativeAI(apiKey);
-    if (!apiKey || apiKey === "your-gemini-api-key") {
-      return NextResponse.json(
-        {
-          error:
-            "Gemini API key is not configured. Set GEMINI_API_KEY in your environment variables.",
-        },
-        { status: 500 }
-      );
-    }
+    const provider = ((await aiSetting("ai_provider", "provider")) || process.env.AI_PROVIDER || "groq").toLowerCase();
+    let text = "";
 
-    const model = genAI.getGenerativeModel({
-      model: modelName,
-      systemInstruction: buildPrompt(await getProPrice(), await getFreeListingLimit()),
-      tools: [
-        {
-          functionDeclarations: [SEARCH_VENDORS_FUNC],
-        },
-      ],
-    });
-
-    const chatHistory: { role: "user" | "model"; parts: { text: string }[] }[] =
-      [];
-
-    if (history && Array.isArray(history)) {
-      for (const msg of history) {
-        chatHistory.push({
-          role: msg.role,
-          parts: [{ text: msg.text }],
-        });
+    if (provider === "groq") {
+      const apiKey = (await aiSetting("groq_api_key", "key")) || process.env.GROQ_API_KEY || "";
+      const modelName = (await aiSetting("groq_model", "model")) || process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+      if (!apiKey) {
+        return NextResponse.json({ error: "Groq is selected but no Groq API key is configured. Add GROQ_API_KEY in Vercel or save a Groq key in Admin Settings." }, { status: 500 });
       }
-    }
 
-    const chat = model.startChat({
-      history: chatHistory,
-    });
+      const messages: Array<Record<string, unknown>> = [
+        { role: "system", content: buildPrompt(await getProPrice(), await getFreeListingLimit()) },
+      ];
+      if (Array.isArray(history)) {
+        for (const item of history.slice(-20)) {
+          if ((item?.role === "user" || item?.role === "model") && typeof item?.text === "string") {
+            messages.push({ role: item.role === "model" ? "assistant" : "user", content: item.text.slice(0, 4000) });
+          }
+        }
+      }
+      messages.push({ role: "user", content: message });
 
-    let result = await chat.sendMessage(message);
-    let response = result.response;
+      const tools = [{
+        type: "function",
+        function: {
+          name: "searchVendors",
+          description: SEARCH_VENDORS_FUNC.description,
+          parameters: {
+            type: "object",
+            properties: {
+              query: { type: "string", description: "Business name, product, service, category, or keyword" },
+              category: { type: "string" },
+              location: { type: "string", description: "City, state, or region in Nigeria" },
+              limit: { type: "integer", minimum: 1, maximum: 10 },
+            },
+            required: ["query"],
+          },
+        },
+      }];
 
-    const functionCalls = response.functionCalls();
-    if (functionCalls && functionCalls.length > 0) {
-      for (const fnCall of functionCalls) {
-        if (fnCall.name === "searchVendors") {
+      const callGroq = async (payload: Record<string, unknown>) => {
+        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify(payload),
+          signal: request.signal,
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          console.error("Groq chat request failed:", response.status, data?.error?.type || data?.error?.code || "provider_error");
+          throw new Error(response.status === 429 ? "The AI assistant is busy right now. Please try again shortly." : "The AI service could not complete your request. Please try again.");
+        }
+        return data;
+      };
+
+      const completion = await callGroq({ model: modelName, messages, tools, tool_choice: "auto", temperature: 0.5, max_completion_tokens: 1800 });
+      const assistantMessage = completion?.choices?.[0]?.message;
+      if (!assistantMessage) throw new Error("The AI provider returned an empty response.");
+
+      if (Array.isArray(assistantMessage.tool_calls)) {
+        messages.push(assistantMessage);
+        for (const toolCall of assistantMessage.tool_calls) {
+          if (toolCall?.function?.name !== "searchVendors") continue;
+          let args: Record<string, unknown> = {};
+          try { args = JSON.parse(toolCall.function.arguments || "{}"); } catch {}
+          const searchResult = await searchVendors({
+            query: typeof args.query === "string" ? args.query : message,
+            category: typeof args.category === "string" ? args.category : undefined,
+            location: typeof args.location === "string" ? args.location : undefined,
+            limit: typeof args.limit === "number" ? Math.min(args.limit, 10) : 5,
+          });
+          messages.push({ role: "tool", tool_call_id: toolCall.id, content: searchResult });
+        }
+        const followUp = await callGroq({ model: modelName, messages, temperature: 0.5, max_completion_tokens: 1800 });
+        text = followUp?.choices?.[0]?.message?.content || "";
+      } else {
+        text = typeof assistantMessage.content === "string" ? assistantMessage.content : "";
+      }
+    } else if (provider === "gemini") {
+      const apiKey = (await aiSetting("ai_api_key", "key")) || process.env.GEMINI_API_KEY || "";
+      const modelName = (await aiSetting("ai_model", "model")) || "gemini-2.0-flash-lite";
+      if (!apiKey || apiKey === "your-gemini-api-key") {
+        return NextResponse.json({ error: "Gemini is selected but no Gemini API key is configured. Add GEMINI_API_KEY or save a Gemini key in Admin Settings." }, { status: 500 });
+      }
+
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        systemInstruction: buildPrompt(await getProPrice(), await getFreeListingLimit()),
+        tools: [{ functionDeclarations: [SEARCH_VENDORS_FUNC] }],
+      });
+      const chatHistory: { role: "user" | "model"; parts: { text: string }[] }[] = [];
+      if (Array.isArray(history)) {
+        for (const item of history.slice(-20)) {
+          if ((item?.role === "user" || item?.role === "model") && typeof item?.text === "string") {
+            chatHistory.push({ role: item.role, parts: [{ text: item.text.slice(0, 4000) }] });
+          }
+        }
+      }
+      const geminiChat = model.startChat({ history: chatHistory });
+      let result = await geminiChat.sendMessage(message);
+      let response = result.response;
+      const functionCalls = response.functionCalls();
+      if (functionCalls?.length) {
+        for (const fnCall of functionCalls) {
+          if (fnCall.name !== "searchVendors") continue;
           const args = fnCall.args as Record<string, unknown>;
           const searchResult = await searchVendors({
             query: (args.query as string) || message,
@@ -218,21 +278,16 @@ export async function POST(request: Request) {
             location: args.location as string | undefined,
             limit: (args.limit as number) || 5,
           });
-
-          const fnResult = await chat.sendMessage([
-            {
-              functionResponse: {
-                name: "searchVendors",
-                response: { result: searchResult },
-              },
-            },
-          ]);
+          const fnResult = await geminiChat.sendMessage([{ functionResponse: { name: "searchVendors", response: { result: searchResult } } }]);
           response = fnResult.response;
         }
       }
+      text = response.text();
+    } else {
+      return NextResponse.json({ error: "Unsupported AI provider. Choose Groq or Gemini." }, { status: 400 });
     }
 
-    const text = response.text();
+    if (!text.trim()) throw new Error("The AI provider returned an empty response.");
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
@@ -253,7 +308,7 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
-    console.error("Gemini chat error:", err);
+    console.error("AI chat error:", err);
 
     const encoder = new TextEncoder();
     const errorMessage = getErrorMessage(err);
@@ -279,7 +334,7 @@ export async function POST(request: Request) {
 
 function getErrorMessage(err: unknown): string {
   if (err instanceof Error) {
-    if (err.message.includes("API_KEY_INVALID")) {
+    if (err.message.includes("API_KEY_INVALID") || err.message.includes("invalid_api_key") || err.message.includes("Incorrect API key")) {
       return "The AI service is not properly configured. Please contact the platform administrator.";
     }
     if (err.message.includes("SAFETY")) {

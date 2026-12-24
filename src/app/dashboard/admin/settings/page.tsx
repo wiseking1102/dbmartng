@@ -148,6 +148,28 @@ const SETTING_DEFS: PlatformSetting[] = [
     valueKey: "id",
   },
   {
+    key: "ai_provider",
+    label: "AI assistant provider",
+    description: "Choose which AI provider powers DBAssist. Groq is the active default; Gemini remains available as a fallback option.",
+    category: "AI",
+    icon: Sliders,
+    type: "select",
+    options: [
+      { label: "Groq", value: "groq" },
+      { label: "Google Gemini", value: "gemini" },
+    ],
+    valueKey: "provider",
+  },
+  {
+    key: "groq_model",
+    label: "Groq model",
+    description: "Groq model ID used by DBAssist (default: openai/gpt-oss-120b)",
+    category: "AI",
+    icon: Sliders,
+    type: "text",
+    valueKey: "model",
+  },
+  {
     key: "ai_model",
     label: "AI assistant model",
     description: "Gemini model name used by DBAssist (for example gemini-2.0-flash-lite)",
@@ -166,9 +188,18 @@ const SETTING_DEFS: PlatformSetting[] = [
     valueKey: "key",
   },
   {
+    key: "groq_api_key",
+    label: "Groq API key",
+    description: "Secret key used by DBAssist when Groq is selected. Keep this private.",
+    category: "AI",
+    icon: Sliders,
+    type: "text",
+    valueKey: "key",
+  },
+  {
     key: "ai_api_key",
-    label: "AI assistant API key",
-    description: "Gemini API key. Takes effect immediately, no redeploy",
+    label: "Gemini API key",
+    description: "Gemini secret key used when Gemini is selected. Keep this private.",
     category: "AI",
     icon: Sliders,
     type: "text",
@@ -618,7 +649,7 @@ export default function AdminSettingsPage() {
                                   </select>
                                 ) : def.type === "email" || def.type === "text" ? (
                                   <input
-                                    type={def.type === "email" ? "email" : def.key === "ai_api_key" || def.key === "resend_api_key" ? "password" : "text"}
+                                    type={def.type === "email" ? "email" : def.key === "ai_api_key" || def.key === "groq_api_key" || def.key === "resend_api_key" ? "password" : "text"}
                                     value={currentVal as string}
                                     onChange={(e) =>
                                       handleChange(def.key, def.valueKey, e.target.value)
