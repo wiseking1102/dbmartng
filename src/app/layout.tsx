@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   // Every page canonicalises to its own clean URL (query strings dropped).
   alternates: { canonical: "./" },
   authors: [
-    { name: "Gold Dylan (Obasi Goodluck Chinedu)", url: "https://dbmart.ng/about#credits" },
-    { name: "Brume Kediehor", url: "https://dbmart.ng/about#credits" },
+    { name: "Gold Dylan (Obasi Goodluck Chinedu)", url: "https://dbmart.ng/founders/gold-dylan" },
+    { name: "Brume Kediehor", url: "https://dbmart.ng/about" },
   ],
   creator: "Gold Dylan, Co-Founder, Co-CEO and Chief Programmer of DBMartNG",
   publisher: "DBMartNG",

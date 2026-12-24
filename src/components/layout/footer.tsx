@@ -97,7 +97,7 @@ export function Footer() {
             <p>Made with ❤️ in Asaba, Delta State, Nigeria</p>
             <p>
               Built by{" "}
-              <Link href="/about#credits" className="font-semibold text-brand-gold hover:underline">
+              <Link href="/founders/gold-dylan" className="font-semibold text-brand-gold hover:underline">
                 Gold Dylan
               </Link>
               , Chief Programmer
