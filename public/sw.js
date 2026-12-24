@@ -1,5 +1,5 @@
 // DBMartNG Service Worker — PWA offline support
-const CACHE_NAME = "dbmartng-v1";
+const CACHE_NAME = "dbmartng-v2";
 const STATIC_ASSETS = [
   "/",
   "/browse",
@@ -65,5 +65,35 @@ self.addEventListener("fetch", (event) => {
           return cached || caches.match("/offline");
         });
       })
+  );
+});
+
+// ─── Web Push ───
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) {}
+  event.waitUntil(
+    self.registration.showNotification(d.title || "DBMart", {
+      body: d.body || "",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      tag: d.tag || undefined,
+      renotify: !!d.tag,
+      requireInteraction: false,
+      data: { url: d.url || "/" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ("focus" in c) { c.navigate(url).catch(() => {}); return c.focus(); }
+      }
+      return self.clients.openWindow(url);
+    })
   );
 });

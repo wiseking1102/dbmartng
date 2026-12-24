@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPushToUser } from "@/lib/push";
 import { sendEmail, layout, esc } from "@/lib/email";
 
 interface NotifyInput {
@@ -35,6 +36,8 @@ export async function notify(n: NotifyInput): Promise<void> {
           user_id: n.userId, type: n.type, title: n.title, body: n.body, payload: n.url ? { url: n.url } : {},
         });
       }
+      // Phone/desktop push (no-op if the user never enabled it). Not tied to email success.
+      await sendPushToUser(n.userId, { title: n.title, body: n.body, url: n.url, tag: n.type });
       if (!email) {
         const { data } = await db.from("users").select("email").eq("id", n.userId).maybeSingle();
         email = data?.email || null;

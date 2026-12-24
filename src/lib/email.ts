@@ -48,6 +48,17 @@ async function getFromAddress(): Promise<string> {
   return "DBMart <noreply@dbmart.ng>";
 }
 
+/** Plain-text twin of an HTML email. A real text part is one of the strongest "this is a genuine message" signals. */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, "$2 ($1)")
+    .replace(/<br\s*\/?>|<\/p>|<\/h1>|<\/tr>|<\/blockquote>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ")
+    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 interface EmailParams {
   to: string | string[];
   subject: string;
@@ -88,8 +99,10 @@ export async function sendEmail(params: EmailParams): Promise<{ success: boolean
         to: Array.isArray(params.to) ? params.to : [params.to],
         subject: params.subject,
         html: params.html,
-        text: params.text || undefined,
-        reply_to: params.replyTo || undefined,
+        text: params.text || htmlToText(params.html),
+        reply_to: params.replyTo || "support@dbmart.ng",
+        // Marks the message as automated account mail (not a newsletter) and keeps threads separate.
+        headers: { "X-Entity-Ref-ID": crypto.randomUUID(), "Auto-Submitted": "auto-generated" },
       }),
     });
 
@@ -234,7 +247,10 @@ export async function sendBulkEmails(
       const res = await fetch(`${RESEND_API}/emails/batch`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify(chunk.map((m) => ({ from, to: [m.to], subject: m.subject, html: m.html }))),
+        body: JSON.stringify(chunk.map((m) => ({
+          from, to: [m.to], subject: m.subject, html: m.html, text: htmlToText(m.html), reply_to: "support@dbmart.ng",
+          headers: { "List-Unsubscribe": "<mailto:support@dbmart.ng?subject=Unsubscribe>", "X-Entity-Ref-ID": crypto.randomUUID() },
+        }))),
       });
       if (res.ok) sent += chunk.length;
       else {

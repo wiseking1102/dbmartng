@@ -1,3 +1,4 @@
+import { PushPrompt } from "@/components/pwa/PushPrompt";
 import { PageTransitionProvider } from "@/lib/motion/PageTransitionContext";
 
 /**
@@ -11,5 +12,10 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <PageTransitionProvider>{children}</PageTransitionProvider>;
+  return (
+    <PageTransitionProvider>
+      <PushPrompt />
+      {children}
+    </PageTransitionProvider>
+  );
 }
