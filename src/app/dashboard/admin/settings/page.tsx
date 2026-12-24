@@ -150,11 +150,12 @@ const SETTING_DEFS: PlatformSetting[] = [
   {
     key: "ai_provider",
     label: "AI assistant provider",
-    description: "Choose which AI provider powers DBAssist. Groq is the current default; Gemini and any OpenAI-compatible endpoint can also be selected.",
+    description: "Choose the preferred DBAssist provider. Automatic is recommended: Groq is tried first, with configured alternatives used if it is unavailable.",
     category: "AI",
     icon: Sliders,
     type: "select",
     options: [
+      { label: "Automatic (recommended)", value: "auto" },
       { label: "Groq", value: "groq" },
       { label: "Google Gemini", value: "gemini" },\n      { label: "OpenAI-compatible API", value: "openai-compatible" },
     ],
