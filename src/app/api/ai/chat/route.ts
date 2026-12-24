@@ -244,6 +244,23 @@ export async function POST(request: Request) {
             required: ["query"],
           },
         },
+      }, {
+        type: "function",
+        function: {
+          name: "searchListings",
+          description: SEARCH_LISTINGS_FUNC.description,
+          parameters: {
+            type: "object",
+            properties: {
+              query: { type: "string" },
+              category: { type: "string" },
+              location: { type: "string" },
+              type: { type: "string", enum: ["product", "service"] },
+              limit: { type: "integer", minimum: 1, maximum: 10 },
+            },
+            required: ["query"],
+          },
+        },
       }];
 
       const callGroq = async (payload: Record<string, unknown>) => {
