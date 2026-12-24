@@ -206,14 +206,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const provider = ((await aiSetting("ai_provider", "provider")) || process.env.AI_PROVIDER || (process.env.GROQ_API_KEY ? "groq" : "gemini")).toLowerCase();
+    const provider = ((await aiSetting("ai_provider", "provider")) || process.env.AI_PROVIDER || (process.env.GROQ_API_KEY ? "groq" : process.env.OPENAI_COMPATIBLE_API_KEY ? "openai-compatible" : "gemini")).toLowerCase();
     let text = "";
 
-    if (provider === "groq") {
-      const apiKey = (await aiSetting("groq_api_key", "key")) || process.env.GROQ_API_KEY || "";
-      const modelName = (await aiSetting("groq_model", "model")) || process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+    if (provider === "groq" || provider === "openai-compatible") {
+      const apiKey = provider === "groq" ? ((await aiSetting("groq_api_key", "key")) || process.env.GROQ_API_KEY || "") : (process.env.OPENAI_COMPATIBLE_API_KEY || "");
+      const modelName = provider === "groq" ? ((await aiSetting("groq_model", "model")) || process.env.GROQ_MODEL || "openai/gpt-oss-120b") : (process.env.OPENAI_COMPATIBLE_MODEL || "gpt-4o-mini");
       if (!apiKey) {
-        return NextResponse.json({ error: "Groq is selected but no Groq API key is configured. Add GROQ_API_KEY in Vercel or save a Groq key in Admin Settings." }, { status: 500 });
+        return NextResponse.json({ error: provider === "groq" ? "Groq is selected but no Groq API key is configured. Add GROQ_API_KEY in Vercel or Admin Settings." : "OpenAI-compatible provider selected but OPENAI_COMPATIBLE_API_KEY is not configured in Vercel." }, { status: 500 });
       }
 
       const messages: Array<Record<string, unknown>> = [
@@ -263,8 +263,8 @@ export async function POST(request: Request) {
         },
       }];
 
-      const callGroq = async (payload: Record<string, unknown>) => {
-        const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      const apiBaseUrl = provider === "groq" ? "https://api.groq.com/openai/v1" : (process.env.OPENAI_COMPATIBLE_BASE_URL || "https://api.openai.com/v1").replace(/\\/+$/, "");\n      const callCompatible = async (payload: Record<string, unknown>) => {
+        const response = await fetch(`${apiBaseUrl}/chat/completions`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
           body: JSON.stringify(payload),
@@ -272,13 +272,13 @@ export async function POST(request: Request) {
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-          console.error("Groq chat request failed:", response.status, data?.error?.type || data?.error?.code || "provider_error");
+          console.error("AI provider request failed:", provider, response.status, data?.error?.type || data?.error?.code || "provider_error");
           throw new Error(response.status === 429 ? "The AI assistant is busy right now. Please try again shortly." : "The AI service could not complete your request. Please try again.");
         }
         return data;
       };
 
-      const completion = await callGroq({ model: modelName, messages, tools, tool_choice: "auto", temperature: 0.5, max_completion_tokens: 1800 });
+      const completion = await callCompatible({ model: modelName, messages, tools, tool_choice: "auto", temperature: 0.5, max_tokens: 1800 });
       const assistantMessage = completion?.choices?.[0]?.message;
       if (!assistantMessage) throw new Error("The AI provider returned an empty response.");
 
@@ -294,7 +294,7 @@ export async function POST(request: Request) {
             : await searchListings({ query: typeof args.query === "string" ? args.query : message, category: typeof args.category === "string" ? args.category : undefined, location: typeof args.location === "string" ? args.location : undefined, type: typeof args.type === "string" ? args.type : undefined, limit: typeof args.limit === "number" ? Math.min(args.limit, 10) : 5 });
           messages.push({ role: "tool", tool_call_id: toolCall.id, content: searchResult });
         }
-        const followUp = await callGroq({ model: modelName, messages, temperature: 0.5, max_completion_tokens: 1800 });
+        const followUp = await callCompatible({ model: modelName, messages, temperature: 0.5, max_tokens: 1800 });
         text = followUp?.choices?.[0]?.message?.content || "";
       } else {
         text = typeof assistantMessage.content === "string" ? assistantMessage.content : "";
