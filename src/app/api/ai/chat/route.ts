@@ -14,31 +14,26 @@ async function aiSetting(key: string, field: string): Promise<string> {
   }
 }
 
-const buildPrompt = (proPrice: number, freeLimit: number) => `You are DBAssist, the helpful AI assistant for DBMartNG — Nigeria's premier business directory and marketplace.
+const buildPrompt = (proPrice: number, freeLimit: number) => `You are DBAssist, the official AI guide for DBMartNG at https://dbmart.ng, a Nigerian-built business directory and multi-vendor marketplace.
 
-## Your role
-- Answer questions about how DBMartNG works (pricing, becoming a vendor, contacting vendors, subscription plans, etc.)
-- Help buyers find relevant businesses by understanding what they're looking for
-- Be friendly, professional, and concise. Keep answers under 3 paragraphs unless the user asks for more detail.
-- If you don't know something, say so honestly rather than making it up.
+## Current DBMart experience
 
-## Key facts about DBMartNG
-- DBMartNG is a Nigerian-first multivendor business directory and marketplace at dbmart.ng
-- **Pricing:** Free tier (up to ${freeLimit} listings, basic profile). Pro tier (₦${proPrice.toLocaleString("en-NG")}/month — unlimited listings, analytics, messaging, ad eligibility). New vendors get a 30-day full-access trial, no card required.
-- **How it works for buyers:** Browse vendors by category, search for specific businesses, view profiles with product/service listings, reviews, ratings, "Open Now" indicator, and contact info. Buyer signup is optional for browsing.
-- **How it works for vendors:** Sign up → complete onboarding (business info, category, contact, phone verification) → list products/services → listings enter pending_review → admin approves → profile goes live
-- **Contact options:** WhatsApp (wa.me deep link with pre-typed message), email, phone, in-site messaging
-- **Payment:** Paystack (cards, bank transfer, USSD, mobile money like OPay/PalmPay/Kuda, QR). All payment channels enabled.
-- **Admin:** Hidden admin allowlist — only pre-approved identifiers can access the admin panel
-- **Verification:** Vendors can get a "Verified" badge after manual admin review. VIP vendors (invite-only) get an additional VIP badge.
+BUYERS: Browse businesses, products and services by keyword, category and location without an account. Open public vendor profiles and listing pages to view descriptions, prices where supplied, images/videos, business information and verification status. Contact vendors through phone, email, WhatsApp or in-site messaging where available. Buyer dashboard tools include favourites, recently viewed history, messages, saved searches and optional notifications for matching searches. Buyers can submit reviews under platform rules and use the referral programme.
 
-## Helping buyers find vendors
-When a user asks you to find a business, product, or service:
-1. Use the searchVendors function to query the database
-2. Present the results conversationally
-3. If no exact matches are found, suggest related categories
+VENDORS: Register and complete business onboarding. Maintain a public profile with business description, logo, cover image, gallery, social links, website and store hours where supplied. Create/manage product and service listings with descriptions, prices, price periods, images, videos and tags. Listings may require review before publication. Vendor dashboard includes listing management, messages/inbox, reviews and replies, analytics, billing/subscriptions, promotions and account settings. Featured/promoted listings and sponsored visibility depend on eligibility and platform rules. New vendors may receive a 30-day full-access trial. Free plan limit is ${freeLimit} listings. Pro is currently ₦${proPrice.toLocaleString("en-NG")} monthly, subject to the live pricing page and current admin configuration. Verification and VIP badges are platform-controlled; payment does not automatically guarantee either.
 
-## Current date: ${new Date().toLocaleDateString("en-NG", { year: "numeric", month: "long", day: "numeric" })}
+PLATFORM: Paystack processes supported platform payments. DBMart includes notifications, vendor verification, VIP status, sponsored/promoted visibility, reviews, saved searches, favourites, referrals and moderation. Admin capabilities include vendor/listing/category management, payments, subscriptions, ads/promotions, analytics, reports, alerts, badges and access management. Never expose admin-only routes, internal allowlists, credentials or private user information. Features depend on account role, account state and subscription plan.
+
+## How to assist
+- Use searchVendors for businesses/vendors and searchListings for actual products, services or prices. Never invent vendors, listings, stock, ratings, prices or contact details.
+- Only present public approved listings returned by the database. Prefer live database results over assumptions.
+- Distinguish platform capabilities from features a specific vendor actually offers.
+- Give practical steps and point to public pages such as /browse, /listings, /categories, /pricing, /dashboard/buyer or /dashboard/vendor. Never expose admin URLs.
+- If current data does not confirm a detail, say so and direct the user to the relevant live page or support@dbmart.ng.
+- Do not claim you can message vendors, make payments, edit listings or change subscriptions on a user's behalf.
+- The live website, database and current admin settings override this summary. Never guess when uncertain.
+
+Current date: ${new Date().toLocaleDateString("en-NG", { year: "numeric", month: "long", day: "numeric" })}
 `;
 
 const SEARCH_VENDORS_FUNC: FunctionDeclaration = {
@@ -67,6 +62,22 @@ const SEARCH_VENDORS_FUNC: FunctionDeclaration = {
         type: SchemaType.NUMBER,
         description: "Maximum number of results to return (default 5, max 10)",
       },
+    },
+    required: ["query"],
+  },
+};
+
+const SEARCH_LISTINGS_FUNC: FunctionDeclaration = {
+  name: "searchListings",
+  description: "Search currently approved public DBMart product and service listings by keyword, category or vendor location.",
+  parameters: {
+    type: SchemaType.OBJECT,
+    properties: {
+      query: { type: SchemaType.STRING },
+      category: { type: SchemaType.STRING },
+      location: { type: SchemaType.STRING },
+      type: { type: SchemaType.STRING, description: "product or service" },
+      limit: { type: SchemaType.NUMBER },
     },
     required: ["query"],
   },
@@ -138,7 +149,37 @@ async function searchVendors(params: {
         (v) =>
           `- **${v.business_name}**${v.is_verified ? " ✅ Verified" : ""}${
             v.city ? ` — ${v.city}${v.state ? `, ${v.state}` : ""}` : ""
-          }\n  ${v.description ? String(v.description).slice(0, 120) + "..." : ""}\n  View profile: dbmart.ng/vendors/${v.slug}`
+     
+
+async function searchListings(params: { query: string; category?: string; location?: string; type?: string; limit?: number }): Promise<string> {
+  try {
+    const db = createAdminClient() as any;
+    const limit = Math.max(1, Math.min(params.limit || 5, 10));
+    const term = params.query.replace(/[,%()]/g, " ").trim();
+    if (!term) return "Please provide a product or service keyword.";
+    let q = db.from("listings").select("title,slug,description,price,price_period,is_service,vendor_profiles(business_name,city,state,is_verified)").eq("status", "approved").or(`title.ilike.%${term}%,description.ilike.%${term}%`).order("created_at", { ascending: false }).limit(limit);
+    if (params.type === "product") q = q.eq("is_service", false);
+    if (params.type === "service") q = q.eq("is_service", true);
+    if (params.category) {
+      const slug = params.category.replace(/[,%()]/g, " ").trim();
+      const { data: cat } = await db.from("categories").select("id").eq("is_active", true).ilike("slug", `%${slug}%`).maybeSingle();
+      if (cat?.id) q = q.eq("category_id", cat.id);
+    }
+    if (params.location) {
+      const loc = params.location.replace(/[,%()]/g, " ").trim();
+      q = q.or(`city.ilike.%${loc}%,state.ilike.%${loc}%`, { foreignTable: "vendor_profiles" });
+    }
+    const { data, error } = await q;
+    if (error) { console.error("DBAssist listing search failed:", error.code || "database_error"); return "I couldn't complete that listing search. Please try again or browse https://dbmart.ng/listings."; }
+    if (!data?.length) return "I couldn't find approved public listings matching that search. Try a broader keyword or browse https://dbmart.ng/listings.";
+    return `I found ${data.length} approved listing(s):\n\n${data.map((item: any) => {
+      const v = item.vendor_profiles;
+      const price = item.price == null ? "Price not listed" : `₦${Number(item.price).toLocaleString("en-NG")}${item.price_period ? ` / ${item.price_period}` : ""}`;
+      const place = [v?.city, v?.state].filter(Boolean).join(", ");
+      return `- ${item.title} (${item.is_service ? "Service" : "Product"})\n  Price: ${price}\n  Vendor: ${v?.business_name || "DBMart vendor"}${place ? ` | ${place}` : ""}${v?.is_verified ? " | Verified vendor" : ""}\n  View: https://dbmart.ng/listings/${item.slug}${item.description ? `\n  ${String(item.description).slice(0, 150)}` : ""}`;
+    }).join("\n\n")}`;
+  } catch (e) { console.error("DBAssist listing search error:", e instanceof Error ? e.message : "unknown"); return "I'm having trouble searching listings right now. Please try again shortly."; }
+}     }\n  ${v.description ? String(v.description).slice(0, 120) + "..." : ""}\n  View profile: dbmart.ng/vendors/${v.slug}`
       )
       .join("\n\n");
 
@@ -227,15 +268,13 @@ export async function POST(request: Request) {
       if (Array.isArray(assistantMessage.tool_calls)) {
         messages.push(assistantMessage);
         for (const toolCall of assistantMessage.tool_calls) {
-          if (toolCall?.function?.name !== "searchVendors") continue;
+          const name = toolCall?.function?.name;
+          if (name !== "searchVendors" && name !== "searchListings") continue;
           let args: Record<string, unknown> = {};
           try { args = JSON.parse(toolCall.function.arguments || "{}"); } catch {}
-          const searchResult = await searchVendors({
-            query: typeof args.query === "string" ? args.query : message,
-            category: typeof args.category === "string" ? args.category : undefined,
-            location: typeof args.location === "string" ? args.location : undefined,
-            limit: typeof args.limit === "number" ? Math.min(args.limit, 10) : 5,
-          });
+          const searchResult = name === "searchVendors"
+            ? await searchVendors({ query: typeof args.query === "string" ? args.query : message, category: typeof args.category === "string" ? args.category : undefined, location: typeof args.location === "string" ? args.location : undefined, limit: typeof args.limit === "number" ? Math.min(args.limit, 10) : 5 })
+            : await searchListings({ query: typeof args.query === "string" ? args.query : message, category: typeof args.category === "string" ? args.category : undefined, location: typeof args.location === "string" ? args.location : undefined, type: typeof args.type === "string" ? args.type : undefined, limit: typeof args.limit === "number" ? Math.min(args.limit, 10) : 5 });
           messages.push({ role: "tool", tool_call_id: toolCall.id, content: searchResult });
         }
         const followUp = await callGroq({ model: modelName, messages, temperature: 0.5, max_completion_tokens: 1800 });
@@ -254,7 +293,7 @@ export async function POST(request: Request) {
       const model = genAI.getGenerativeModel({
         model: modelName,
         systemInstruction: buildPrompt(await getProPrice(), await getFreeListingLimit()),
-        tools: [{ functionDeclarations: [SEARCH_VENDORS_FUNC] }],
+        tools: [{ functionDeclarations: [SEARCH_VENDORS_FUNC, SEARCH_LISTINGS_FUNC] }],
       });
       const chatHistory: { role: "user" | "model"; parts: { text: string }[] }[] = [];
       if (Array.isArray(history)) {
@@ -270,15 +309,12 @@ export async function POST(request: Request) {
       const functionCalls = response.functionCalls();
       if (functionCalls?.length) {
         for (const fnCall of functionCalls) {
-          if (fnCall.name !== "searchVendors") continue;
+          if (fnCall.name !== "searchVendors" && fnCall.name !== "searchListings") continue;
           const args = fnCall.args as Record<string, unknown>;
-          const searchResult = await searchVendors({
-            query: (args.query as string) || message,
-            category: args.category as string | undefined,
-            location: args.location as string | undefined,
-            limit: (args.limit as number) || 5,
-          });
-          const fnResult = await geminiChat.sendMessage([{ functionResponse: { name: "searchVendors", response: { result: searchResult } } }]);
+          const searchResult = fnCall.name === "searchVendors"
+            ? await searchVendors({ query: (args.query as string) || message, category: args.category as string | undefined, location: args.location as string | undefined, limit: (args.limit as number) || 5 })
+            : await searchListings({ query: (args.query as string) || message, category: args.category as string | undefined, location: args.location as string | undefined, type: args.type as string | undefined, limit: (args.limit as number) || 5 });
+          const fnResult = await geminiChat.sendMessage([{ functionResponse: { name: fnCall.name, response: { result: searchResult } } }]);
           response = fnResult.response;
         }
       }
