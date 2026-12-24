@@ -25,6 +25,11 @@ const staticRoutes: SitemapEntry[] = [
     priority: 0.9,
   },
   {
+    url: `${BASE_URL}/founders/gold-dylan`,
+    changeFrequency: "monthly",
+    priority: 0.7,
+  },
+  {
     url: `${BASE_URL}/categories`,
     changeFrequency: "weekly",
     priority: 0.9,
