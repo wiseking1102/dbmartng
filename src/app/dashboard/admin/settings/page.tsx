@@ -157,7 +157,8 @@ const SETTING_DEFS: PlatformSetting[] = [
     options: [
       { label: "Automatic (recommended)", value: "auto" },
       { label: "Groq", value: "groq" },
-      { label: "Google Gemini", value: "gemini" },\n      { label: "OpenAI-compatible API", value: "openai-compatible" },
+      { label: "Google Gemini", value: "gemini" },
+      { label: "OpenAI-compatible API", value: "openai-compatible" },
     ],
     valueKey: "provider",
   },
