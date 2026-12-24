@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import AdSlot from "@/components/ads/AdSlot";
 import Link from "next/link";
 import Image from "@/components/ui/SafeImage";
@@ -70,6 +71,26 @@ function initialsFrom(name: string): string {
     words.map((word) => word.charAt(0).toUpperCase()).join("") ||
     "DB"
   );
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const page = Math.max(1, parseInt(typeof sp.page === "string" ? sp.page : "1", 10) || 1);
+  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
+  const hasFilter = !!q || typeof sp.category === "string";
+  const title = (q ? `${q} for sale in Nigeria` : "Browse Nigerian businesses, products and services") + (page > 1 ? ` (page ${page})` : "");
+  return {
+    title,
+    description:
+      "Browse verified Nigerian vendors, products and services on DBMartNG. Compare listings, see prices and message sellers directly.",
+    // Paged lists keep their own canonical; filtered/search views stay out of the index.
+    alternates: { canonical: page > 1 ? `/browse?page=${page}` : "/browse" },
+    robots: hasFilter ? { index: false, follow: true } : { index: true, follow: true },
+  };
 }
 
 export default async function BrowsePage({

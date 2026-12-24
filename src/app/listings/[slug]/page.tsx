@@ -24,7 +24,7 @@ import { formatNaira } from "@/lib/utils";
 import MediaGallery from "@/components/media/MediaGallery";
 import AdSlot from "@/components/ads/AdSlot";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { ProductJsonLd, BreadcrumbListJsonLd } from "@/components/seo/JsonLd";
+import { ListingJsonLd, BreadcrumbListJsonLd } from "@/components/seo/JsonLd";
 import { ContactClickLink } from "@/components/engagement/ContactClickLink";
 
 interface Props {
@@ -34,26 +34,44 @@ interface Props {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const adminClient = createAdminClient();
-  const { data: listing } = await (adminClient
+  const { data: listing } = (await (adminClient
     .from("listings")
-    .select("title, description, image_urls, status, vendor_profiles(business_name)")
+    .select("title, description, image_urls, status, price, is_service, vendor_profiles(business_name, city, state), categories(name)")
     .eq("slug", slug)
-    .maybeSingle() as never) as unknown as { data: { title: string; description: string; image_urls: string[]; status?: string; vendor_profiles: { business_name: string } } | null };
+    .maybeSingle() as never)) as unknown as { data: any };
 
   if (!listing) {
     return { title: "Listing Not Found — DBMartNG", robots: { index: false } };
   }
 
+  const vendor = listing.vendor_profiles;
+  const where = [vendor?.city, vendor?.state].filter(Boolean).join(", ");
+  // Search-friendly title: the product name first, then where it is and who sells it.
+  const title = `${listing.title}${where ? ` in ${where}` : " in Nigeria"} | ${vendor?.business_name || "DBMart"}`;
+  const priceText = listing.price ? ` Price: ₦${Number(listing.price).toLocaleString("en-NG")}.` : "";
+  const intro = (listing.description || "").replace(/\s+/g, " ").trim();
+  const description = (
+    intro
+      ? `${intro.slice(0, 110)}${intro.length > 110 ? "…" : ""}${priceText} ${listing.is_service ? "Book" : "Buy"} from ${vendor?.business_name || "a verified vendor"} on DBMart.`
+      : `${listing.title} ${listing.is_service ? "service" : "for sale"}${where ? ` in ${where}` : ""} by ${vendor?.business_name || "a verified vendor"}.${priceText} Contact them directly on DBMart.`
+  ).slice(0, 300);
+  const images: string[] = (listing.image_urls ?? []).slice(0, 4);
+
   return {
     // Only approved listings belong in Google; anything else stays out of the index.
     ...(listing.status !== "approved" ? { robots: { index: false, follow: false } } : {}),
-    title: `${listing.title} — ${listing.vendor_profiles?.business_name || "DBMartNG"}`,
-    description: listing.description || `View ${listing.title} on DBMartNG.`,
+    title,
+    description,
+    alternates: { canonical: `/listings/${slug}` },
     openGraph: {
-      title: `${listing.title} — DBMartNG`,
-      description: listing.description || `View ${listing.title} on DBMartNG.`,
-      images: listing.image_urls?.[0] ? [{ url: listing.image_urls[0] }] : [],
+      title,
+      description,
+      type: "website",
+      url: `https://dbmart.ng/listings/${slug}`,
+      siteName: "DBMartNG",
+      ...(images.length ? { images: images.map((url) => ({ url })) } : {}),
     },
+    twitter: { card: images.length ? "summary_large_image" : "summary", title, description, ...(images.length ? { images: [images[0]] } : {}) },
   };
 }
 
@@ -130,13 +148,18 @@ export default async function ListingDetailPage({ params }: Props) {
 
   return (
     <>
-      <ProductJsonLd
+      <ListingJsonLd
         name={listing.title}
         description={listing.description || ""}
-        image={mainImage}
-        price={listing.price ? Number(listing.price) : 0}
-        priceCurrency="NGN"
         url={`https://dbmart.ng/listings/${listing.slug}`}
+        images={(listing.image_urls as string[] | null) ?? []}
+        price={listing.price ? Number(listing.price) : null}
+        category={listing.categories?.name}
+        isService={!!listing.is_service}
+        sellerName={vendor?.business_name}
+        sellerUrl={vendor?.slug ? `https://dbmart.ng/vendors/${vendor.slug}` : undefined}
+        city={vendor?.city}
+        state={vendor?.state}
       />
       <BreadcrumbListJsonLd
         items={[

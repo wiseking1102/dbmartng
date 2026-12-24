@@ -41,6 +41,19 @@ export default async function HomePage() {
       .limit(6),
   ]);
 
+  // Latest approved listings: crawlable links straight from the homepage to every new product.
+  const { data: freshData } = await supabase
+    .from("listings")
+    .select("id, slug, title, price, image_urls, is_service, vendor_profiles ( business_name, city )")
+    .eq("status", "approved")
+    .not("slug", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  const fresh = (freshData ?? []) as unknown as {
+    id: string; slug: string; title: string; price: number | null; image_urls: string[] | null; is_service: boolean;
+    vendor_profiles: { business_name: string; city: string | null } | null;
+  }[];
+
   const categories = (categoryResult.data ?? []) as unknown as Category[];
   const vendors = (vendorResult.data ?? []) as unknown as Vendor[];
 
@@ -134,6 +147,37 @@ export default async function HomePage() {
             </ul>
           )}
         </section>
+
+        {fresh.length > 0 && (
+          <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
+            <div className="mb-8 flex items-end justify-between gap-4">
+              <h2 className="section-title">Fresh listings</h2>
+              <Link href="/browse" className="text-sm font-semibold text-brand-navy underline-offset-4 hover:underline">See all</Link>
+            </div>
+            <ul className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+              {fresh.map((l) => (
+                <li key={l.id}>
+                  <Link href={`/listings/${l.slug}`} className="tile group block h-full overflow-hidden">
+                    <div className="relative aspect-square overflow-hidden bg-gray-100">
+                      {l.image_urls?.[0] && (
+                        <Image src={l.image_urls[0]} alt={l.title} fill className="object-cover transition duration-500 group-hover:scale-105" sizes="(max-width: 1024px) 50vw, 25vw" />
+                      )}
+                    </div>
+                    <div className="p-3 sm:p-4">
+                      <h3 className="line-clamp-2 font-display text-base font-bold text-brand-ink">{l.title}</h3>
+                      <p className="mt-1 text-sm font-semibold text-brand-navy">
+                        {l.price ? `₦${Number(l.price).toLocaleString("en-NG")}` : l.is_service ? "Service" : "Contact for price"}
+                      </p>
+                      <p className="truncate text-xs text-slate-600">
+                        {l.vendor_profiles?.business_name}{l.vendor_profiles?.city ? ` · ${l.vendor_profiles.city}` : ""}
+                      </p>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="bg-brand-ink text-white">
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">

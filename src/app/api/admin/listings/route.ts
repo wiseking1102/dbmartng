@@ -1,4 +1,6 @@
 import { notify } from "@/lib/notify";
+import { pingIndexNow } from "@/lib/indexnow";
+import { revalidatePath } from "next/cache";
 import { alertVendorFollowers } from "@/lib/follower-alerts";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -217,6 +219,11 @@ export async function PATCH(request: Request) {
           vendorName: vendor.business_name,
           vendorSlug: vendor.slug,
         });
+
+        // Make the new listing discoverable right away: fresh sitemap + instant ping to search engines.
+        revalidatePath("/sitemap.xml");
+        revalidatePath("/browse");
+        if (listingRow.slug) await pingIndexNow([`/listings/${listingRow.slug}`, "/sitemap.xml"]);
 
         await alertVendorFollowers({
           vendorId,

@@ -4,7 +4,7 @@ const BASE_URL = "https://dbmart.ng";
 
 // Re-generate the sitemap periodically rather than on every request.
 // This keeps the sitemap fresh while avoiding unnecessary database queries.
-export const revalidate = 3600;
+export const revalidate = 600;
 
 type SitemapEntry = MetadataRoute.Sitemap[number];
 
@@ -110,7 +110,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      */
     const listingsPromise = supabase
       .from("listings")
-      .select("slug, updated_at, category_id")
+      .select("slug, updated_at, category_id, image_urls")
       .eq("status", "approved")
       .not("slug", "is", null);
 
@@ -186,7 +186,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             ? { lastModified: new Date(listing.updated_at) }
             : {}),
           changeFrequency: "weekly" as const,
-          priority: 0.7,
+          priority: 0.8,
+          // Image entries help the photos appear in Google Images.
+          ...(Array.isArray((listing as { image_urls?: string[] }).image_urls) &&
+          ((listing as { image_urls?: string[] }).image_urls ?? []).some((u) => u.startsWith("https://"))
+            ? {
+                images: ((listing as { image_urls?: string[] }).image_urls ?? [])
+                  .filter((u) => u.startsWith("https://"))
+                  .slice(0, 5),
+              }
+            : {}),
         }));
 
       sitemapEntries.push(...listingRoutes);

@@ -3,12 +3,13 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "./globals.css";
 import { Toaster } from "sonner";
-import { OrganizationJsonLd } from "@/components/seo/JsonLd";
+import { OrganizationJsonLd, WebSiteJsonLd } from "@/components/seo/JsonLd";
 import { LenisProvider } from "@/lib/motion/LenisProvider";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 import { SocialProofProvider } from "@/components/engagement/SocialProofProvider";
 import { ExitIntentModal } from "@/components/engagement/ExitIntentModal";
 import { PWARegister } from "@/components/pwa/PWARegister";
+import KeyboardDismiss from "@/components/ui/KeyboardDismiss";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 export const metadata: Metadata = {
@@ -16,10 +17,10 @@ export const metadata: Metadata = {
   // Every page canonicalises to its own clean URL (query strings dropped).
   alternates: { canonical: "./" },
   authors: [
-    { name: "Gold Dylan", url: "https://dbmart.ng/about#credits" },
+    { name: "Gold Dylan (Obasi Goodluck Chinedu)", url: "https://dbmart.ng/about#credits" },
     { name: "Brume Kediehor", url: "https://dbmart.ng/about#credits" },
   ],
-  creator: "Gold Dylan, Chief Programmer",
+  creator: "Gold Dylan, Co-Founder, Co-CEO and Chief Programmer of DBMartNG",
   publisher: "DBMartNG",
   title: {
     default: "DBMartNG — Discover & Connect with Nigerian Businesses",
@@ -28,13 +29,16 @@ export const metadata: Metadata = {
   description:
     "DBMartNG is Nigeria's premier business directory and marketplace. Discover verified vendors, browse products and services, and connect directly with businesses near you.",
   keywords: [
-    "Nigeria business directory",
-    "Nigerian vendors",
-    "marketplace Nigeria",
-    "local businesses Nigeria",
-    "find vendors Nigeria",
-    "DBMartNG",
+    "DBMartNG", "DBMart", "DBMart Nigeria", "dbmart.ng",
+    "Nigeria business directory", "Nigerian marketplace", "online marketplace Nigeria",
+    "buy and sell in Nigeria", "verified vendors Nigeria", "local businesses near me",
+    "find vendors Nigeria", "sell online in Nigeria", "multivendor marketplace",
+    "cars for sale Nigeria", "phones and gadgets Nigeria", "fashion Nigeria", "services near me Nigeria",
+    "Asaba", "Delta State", "Lagos", "Abuja", "Port Harcourt",
+    "Gold Dylan", "Dylan Obasi", "Obasi Goodluck Chinedu", "Brume Kediehor",
   ],
+  applicationName: "DBMartNG",
+  category: "marketplace",
   openGraph: {
     type: "website",
     locale: "en_NG",
@@ -95,6 +99,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-surface font-sans text-gray-900 antialiased">
         <PressFeedback />
         <OrganizationJsonLd />
+        <WebSiteJsonLd />
         <LenisProvider>
           <Suspense fallback={null}>
             {children}
@@ -105,6 +110,7 @@ export default function RootLayout({
         <ExitIntentModal />
         <PWARegister />
         <InstallPrompt />
+        <KeyboardDismiss />
         <Toaster
           position="top-right"
           richColors
