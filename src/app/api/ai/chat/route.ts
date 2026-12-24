@@ -422,6 +422,7 @@ async function runGeminiProvider(
   apiKey: string,
   modelName: string,
   prompt: string,
+  message: string,
   history: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>,
   toolNames: string[],
   context: RoleContext,
@@ -435,12 +436,12 @@ async function runGeminiProvider(
     tools: [{ functionDeclarations: geminiTools(toolNames) }],
   });
   const chat = model.startChat({ history });
-  let nextInput: any = undefined;
+  let nextInput: any = message;
   let totalCalls = 0;
 
   for (let step = 0; step < 4; step++) {
     if (signal.aborted) return;
-    const result = await chat.sendMessageStream(nextInput === undefined ? "" : nextInput);
+    const result = await chat.sendMessageStream(nextInput);
     for await (const chunk of result.stream) {
       const chunkText = chunk.text();
       if (chunkText) emit(chunkText);
@@ -554,7 +555,7 @@ export async function POST(request: Request) {
               await runCompatibleProvider(provider.name as "groq" | "openai-compatible", provider.key, modelName, messages, toolNames, context, request.signal, emit);
             } else if (provider.name === "gemini") {
               const chatHistory = history.map((item) => ({ role: item.role, parts: [{ text: item.text }] }));
-              await runGeminiProvider(provider.key, geminiSettingModel || process.env.GEMINI_MODEL || "gemini-2.5-flash", prompt, chatHistory, toolNames, context, request.signal, emit);
+              await runGeminiProvider(provider.key, geminiSettingModel || process.env.GEMINI_MODEL || "gemini-2.5-flash", prompt, message, chatHistory, toolNames, context, request.signal, emit);
             } else {
               continue;
             }
