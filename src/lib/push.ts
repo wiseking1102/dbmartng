@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import { setVapidDetails, sendNotification } from "web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 let ready = false;
@@ -7,7 +7,7 @@ function init(): boolean {
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
   if (!pub || !priv) return false;
-  webpush.setVapidDetails("mailto:support@dbmart.ng", pub, priv);
+  setVapidDetails("mailto:support@dbmart.ng", pub, priv);
   ready = true;
   return true;
 }
@@ -25,7 +25,7 @@ export async function sendPushToUser(
     await Promise.all(
       ((data as { id: string; endpoint: string; p256dh: string; auth: string }[]) || []).map(async (sub) => {
         try {
-          await webpush.sendNotification(
+          await sendNotification(
             { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
             payload,
             { TTL: 86400, urgency: "high" }
