@@ -165,7 +165,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const provider = ((await aiSetting("ai_provider", "provider")) || process.env.AI_PROVIDER || "groq").toLowerCase();
+    const provider = ((await aiSetting("ai_provider", "provider")) || process.env.AI_PROVIDER || (process.env.GROQ_API_KEY ? "groq" : "gemini")).toLowerCase();
     let text = "";
 
     if (provider === "groq") {
