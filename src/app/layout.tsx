@@ -9,6 +9,7 @@ import { ChatWidget } from "@/components/chat/ChatWidget";
 import { SocialProofProvider } from "@/components/engagement/SocialProofProvider";
 import { ExitIntentModal } from "@/components/engagement/ExitIntentModal";
 import { PWARegister } from "@/components/pwa/PWARegister";
+import KeyboardDismiss from "@/components/ui/KeyboardDismiss";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 export const metadata: Metadata = {
@@ -105,6 +106,7 @@ export default function RootLayout({
         <ExitIntentModal />
         <PWARegister />
         <InstallPrompt />
+        <KeyboardDismiss />
         <Toaster
           position="top-right"
           richColors

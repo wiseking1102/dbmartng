@@ -27,33 +27,25 @@ export default function BottomSheet({
   children: React.ReactNode;
 }) {
   useScrollLock(open);
-  const [vh, setVh] = useState(800);
   const [tall, setTall] = useState(true);
   const closeRef = useRef<HTMLButtonElement>(null);
   const controls = useDragControls();
-
-  useEffect(() => {
-    const set = () => setVh(window.innerHeight);
-    set();
-    window.addEventListener("resize", set);
-    return () => window.removeEventListener("resize", set);
-  }, []);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     setTall(true);
     const prev = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
-  const fullH = Math.round(vh * 0.94);
-  const halfH = Math.round(vh * 0.56);
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     const dy = info.offset.y;
@@ -82,9 +74,9 @@ export default function BottomSheet({
             aria-modal="true"
             aria-label={title}
             className="absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-xl flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl"
-            initial={{ y: fullH, height: fullH }}
-            animate={{ y: 0, height: tall ? fullH : halfH }}
-            exit={{ y: fullH, transition: { duration: 0.25, ease: "easeIn" } }}
+            initial={{ y: "100%", height: "94dvh" }}
+            animate={{ y: 0, height: tall ? "94dvh" : "56dvh" }}
+            exit={{ y: "100%", transition: { duration: 0.25, ease: "easeIn" } }}
             transition={{ type: "spring", stiffness: 380, damping: 40 }}
             drag="y"
             dragListener={false}
