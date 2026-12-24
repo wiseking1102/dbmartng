@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { SocialIcons } from "@/components/social/SocialIcons";
 
 const footerLinks = {
   Platform: [
@@ -53,11 +54,13 @@ export function Footer() {
                 DBMart<span className="text-brand-gold">NG</span>
               </span>
             </Link>
-            <p className="text-sm text-gray-400 mb-6 max-w-xs">
+            <p className="text-sm text-gray-400 mb-5 max-w-xs">
               Nigeria&apos;s premier business directory and marketplace — discover
               verified vendors, browse products and services, and connect
               directly with businesses near you.
             </p>
+            <p className="mb-3 text-sm font-semibold text-white">Follow DBMartNG</p>
+            <SocialIcons />
           </div>
 
           {/* Link Columns */}

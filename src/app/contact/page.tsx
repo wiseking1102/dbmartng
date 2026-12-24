@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Header } from "@/components/layout/header";
+import { FollowSection } from "@/components/social/FollowSection";
 import { Footer } from "@/components/layout/footer";
 import { Mail, MapPin, Clock, MessageSquare } from "lucide-react";
 import ContactForm from "./ContactForm";
@@ -152,6 +153,7 @@ export default function ContactPage() {
             </div>
           </div>
         </section>
+        <FollowSection className="my-16" />
       </main>
       <Footer />
     </>

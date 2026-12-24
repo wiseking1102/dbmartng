@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { Header } from "@/components/layout/header";
+import { FollowSection } from "@/components/social/FollowSection";
 import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import { Target, Eye, Heart } from "lucide-react";
@@ -160,6 +161,7 @@ export default function AboutPage() {
           </div>
           </div>
         </section>
+        <FollowSection className="my-16" />
       </main>
       <Footer />
     </>
