@@ -26,7 +26,8 @@ export function Header() {
   const isScrolled = pathname !== "/" || !atTop || isMobileMenuOpen;
 
   const navLinks = [
-    { href: "/browse", label: "Browse" },
+    { href: "/listings", label: "Listings" },
+    { href: "/browse", label: "Vendors" },
     { href: "/pricing", label: "Pricing" },
     { href: "/about", label: "About" },
     { href: "/careers", label: "Work With Us" },
