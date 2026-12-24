@@ -263,7 +263,8 @@ export async function POST(request: Request) {
         },
       }];
 
-      const apiBaseUrl = provider === "groq" ? "https://api.groq.com/openai/v1" : (process.env.OPENAI_COMPATIBLE_BASE_URL || "https://api.openai.com/v1").replace(/\\/+$/, "");\n      const callCompatible = async (payload: Record<string, unknown>) => {
+      const apiBaseUrl = provider === "groq" ? "https://api.groq.com/openai/v1" : (process.env.OPENAI_COMPATIBLE_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
+      const callCompatible = async (payload: Record<string, unknown>) => {
         const response = await fetch(`${apiBaseUrl}/chat/completions`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
