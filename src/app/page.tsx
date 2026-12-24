@@ -4,6 +4,7 @@ import { MapPin, Star, ArrowUpRight, BadgeCheck, MessageCircle, Store } from "lu
 import AdSlot from "@/components/ads/AdSlot";
 import HeroSection from "@/components/home/HeroSection";
 import { Header } from "@/components/layout/header";
+import { FollowSection } from "@/components/social/FollowSection";
 import { Footer } from "@/components/layout/footer";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -210,6 +211,7 @@ export default async function HomePage() {
             , Co-founder and Co-CEO.
           </p>
         </section>
+        <FollowSection className="pb-16 sm:pb-24" />
       </main>
       <Footer />
     </>

@@ -1,3 +1,5 @@
+import { SOCIAL_URLS } from "@/lib/social";
+
 /**
  * JSON-LD Structured Data components for DBMartNG SEO.
  *
@@ -50,7 +52,7 @@ export function OrganizationJsonLd() {
       "@type": "PostalAddress",
       addressCountry: "NG",
     },
-    sameAs: [],
+    sameAs: SOCIAL_URLS,
   };
 
   return (

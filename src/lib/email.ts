@@ -189,6 +189,7 @@ export function layout(opts: {
       </table>
     </td></tr>
     <tr><td style="padding:22px 12px 0;text-align:center">
+      <p style="margin:0 0 10px;font-size:13px;color:#6E6E73">Follow us: <a href="https://www.instagram.com/dbmart.ng" style="color:#06C">Instagram</a> · <a href="https://www.tiktok.com/@dbmart.ng" style="color:#06C">TikTok</a> · <a href="https://www.facebook.com/dbmart.ng" style="color:#06C">Facebook</a> · <a href="https://whatsapp.com/channel/0029Vb9vluV1NCrVwKhaQL2g" style="color:#06C">WhatsApp</a></p>
       <p style="margin:0;font-size:12px;line-height:1.7;color:#86868B">Need help? Reply to this email or visit <a href="${SITE_URL}/contact" style="color:#06C">${SITE_URL.replace("https://", "")}/contact</a><br>DBMart Nigeria • Asaba, Delta State, Nigeria<br>© ${new Date().getFullYear()} DBMart Nigeria</p>
     </td></tr>
   </table>
