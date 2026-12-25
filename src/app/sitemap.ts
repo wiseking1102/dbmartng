@@ -43,7 +43,7 @@ const staticRoutes: SitemapEntry[] = [
     priority: 0.9,
   },
   {
-    url: `${BASE_URL}/founders/gold-dylan`,
+    url: `https://www.dbmart.ng/founders/gold-dylan`,
     changeFrequency: "monthly",
     priority: 0.7,
   },

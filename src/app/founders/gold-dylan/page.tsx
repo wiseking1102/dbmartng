@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 
-const URL = "https://dbmart.ng/founders/gold-dylan";
+const URL = "https://www.dbmart.ng/founders/gold-dylan";
 const WHATSAPP = "https://wa.me/2348102359015";
 
 export const metadata: Metadata = {
