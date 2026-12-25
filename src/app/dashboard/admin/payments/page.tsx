@@ -17,6 +17,7 @@ import { formatNaira } from "@/lib/utils";
 import StaggerEntrance from "@/components/animations/StaggerEntrance";
 
 import { toast } from "sonner";
+import { AnimatedStatusBadge } from "@/components/ui/AnimatedStatusBadge";
 
 import {
   ArrowLeft,
@@ -637,26 +638,11 @@ export default function AdminManualPaymentsPage() {
                                     {vendorName}
                                   </h2>
 
-                                  <span
-                                    className={`text-xs font-semibold px-2 py-1 rounded-full ${
-                                      payment.status ===
-                                      "pending"
-                                        ? "bg-brand-gold/10 text-brand-gold"
-                                        : payment.status ===
-                                            "approved"
-                                          ? "bg-accent-success/10 text-accent-success"
-                                          : "bg-accent-error/10 text-accent-error"
-                                    }`}
-                                  >
-                                    {payment.status
-                                      .charAt(
-                                        0
-                                      )
-                                      .toUpperCase() +
-                                      payment.status.slice(
-                                        1
-                                      )}
-                                  </span>
+                                  <AnimatedStatusBadge
+                                    status={payment.status}
+                                    label={payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}
+                                    className="px-2 py-1"
+                                  />
                                 </div>
 
                                 <p className="text-sm text-gray-500">

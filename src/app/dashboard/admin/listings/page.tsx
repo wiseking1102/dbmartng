@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import StaggerEntrance from "@/components/animations/StaggerEntrance";
+import { AnimatedStatusBadge } from "@/components/ui/AnimatedStatusBadge";
 import {
   Package,
   Search,
@@ -335,31 +336,11 @@ export default function AdminListingsPage() {
 
                     {/* Actions */}
                     <div className="flex flex-row lg:flex-col items-center lg:items-end gap-2 lg:min-w-[160px]">
-                      <div
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold mb-1 ${
-                          listing.status === "approved"
-                            ? "bg-accent-success/10 text-accent-success"
-                            : listing.status === "rejected"
-                              ? "bg-accent-error/10 text-accent-error"
-                              : listing.status === "flagged"
-                                ? "bg-accent-warning/10 text-accent-warning"
-                                : "bg-accent-warning/10 text-accent-warning"
-                        }`}
-                      >
-                        {listing.status === "approved" ? (
-                          <CheckCircle className="h-3.5 w-3.5" />
-                        ) : listing.status === "rejected" ? (
-                          <XCircle className="h-3.5 w-3.5" />
-                        ) : listing.status === "flagged" ? (
-                          <Flag className="h-3.5 w-3.5" />
-                        ) : (
-                          <Clock className="h-3.5 w-3.5" />
-                        )}
-                        {listing.status === "pending_review"
-                          ? "Pending"
-                          : listing.status.charAt(0).toUpperCase() +
-                            listing.status.slice(1)}
-                      </div>
+                      <AnimatedStatusBadge
+                        status={listing.status === "pending_review" ? "pending" : listing.status}
+                        label={listing.status === "pending_review" ? "Pending" : listing.status.charAt(0).toUpperCase() + listing.status.slice(1)}
+                        className="mb-1"
+                      />
 
                       {(listing.status === "pending_review" ||
                         listing.status === "flagged") && (

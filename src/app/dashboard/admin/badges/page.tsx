@@ -252,7 +252,7 @@ export default function AdminBadgesPage() {
                         }`}
                       >
                         {vendor.is_verified ? (
-                          <Award className="h-6 w-6 text-accent-success" />
+                          <Award className="success-feedback h-6 w-6 text-accent-success" />
                         ) : (
                           <Shield className="h-6 w-6 text-gray-400" />
                         )}

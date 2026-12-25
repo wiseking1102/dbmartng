@@ -23,6 +23,7 @@ import {
 import { formatNaira } from "@/lib/utils";
 import MediaGallery from "@/components/media/MediaGallery";
 import AdSlot from "@/components/ads/AdSlot";
+import { AnimatedCheckmark } from "@/components/ui/AnimatedCheckmark";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ListingJsonLd, BreadcrumbListJsonLd } from "@/components/seo/JsonLd";
 import { ContactClickLink } from "@/components/engagement/ContactClickLink";
@@ -309,7 +310,7 @@ export default async function ListingDetailPage({ params }: Props) {
                         </span>
                       ) : vendor?.is_verified ? (
                         <span title="Verified Vendor">
-                          <BadgeCheck className="h-4 w-4 text-accent-success" />
+                          <AnimatedCheckmark size={16} className="text-accent-success" />
                         </span>
                       ) : null}
                     </Link>

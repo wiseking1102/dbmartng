@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { useScrollLock } from "@/lib/useScrollLock";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Bell, CheckCheck, X, Clock, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotifications, type Notification } from "@/hooks/useNotifications";
@@ -38,6 +39,7 @@ const TYPE_ICONS: Record<string, string> = {
 export function NotificationBell({ userId, onDark = false }: NotificationBellProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -123,23 +125,45 @@ export function NotificationBell({ userId, onDark = false }: NotificationBellPro
   return (
     <div ref={dropdownRef} className="relative">
       {/* Bell Button */}
-      <button
+      <motion.button
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.93 }}
         onClick={() => setIsOpen(!isOpen)}
         className={cn("press relative grid h-10 w-10 place-items-center rounded-full transition-colors", onDark ? "text-white hover:bg-white/10" : "text-gray-500 hover:text-brand-navy hover:bg-gray-100")}
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
       >
-        <Bell className="h-5 w-5" />
+        <motion.span
+          key={unreadCount}
+          initial={prefersReducedMotion ? false : { rotate: 0 }}
+          animate={{ rotate: unreadCount > 0 ? [0, -8, 8, -6, 6, 0] : 0 }}
+          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.42, ease: "easeOut" }}
+          className="inline-flex"
+        >
+          <Bell className="h-5 w-5" />
+        </motion.span>
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-accent-error text-[10px] font-bold text-white animate-scale-in">
+          <motion.span
+            key={unreadCount}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.55 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 24 }}
+            className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-accent-error text-[10px] font-bold text-white"
+          >
             {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
+          </motion.span>
         )}
-      </button>
+      </motion.button>
 
       {/* Dropdown Panel */}
-      {isOpen && createPortal(
-        <div
+      {typeof document !== "undefined" && createPortal(
+        <AnimatePresence>
+        {isOpen && (
+        <motion.div
           ref={panelRef}
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.985 }}
+          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          style={{ transformOrigin: "top right" }}
           role="dialog"
           aria-label="Notifications"
           className="fixed inset-0 z-[70] flex flex-col bg-white sm:inset-auto sm:right-4 sm:top-[4.5rem] sm:h-auto sm:max-h-[80vh] sm:w-[26rem] sm:rounded-2xl sm:border sm:border-gray-100 sm:shadow-2xl overflow-hidden"
@@ -179,9 +203,13 @@ export function NotificationBell({ userId, onDark = false }: NotificationBellPro
               </div>
             ) : (
               <div className="divide-y divide-gray-50">
-                {notifications.slice(0, 20).map((notification) => (
-                  <button
+                {notifications.slice(0, 20).map((notification, index) => (
+                  <motion.button
                     key={notification.id}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18, delay: Math.min(index * 0.018, 0.18) }}
+                    whileTap={prefersReducedMotion ? undefined : { scale: 0.995 }}
                     onClick={() => handleNotificationClick(notification)}
                     className={cn(
                       "w-full text-left px-5 py-3.5 hover:bg-gray-50 transition-colors flex items-start gap-3",
@@ -221,13 +249,15 @@ export function NotificationBell({ userId, onDark = false }: NotificationBellPro
                     {!notification.read_at && (
                       <span className="w-2 h-2 rounded-full bg-brand-gold shrink-0 mt-2" />
                     )}
-                  </button>
+                  </motion.button>
                 ))}
               </div>
             )}
           </div>
 
-        </div>,
+        </motion.div>
+        )}
+        </AnimatePresence>,
         document.body
       )}
     </div>

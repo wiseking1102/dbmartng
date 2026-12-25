@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import SafeImage from "@/components/ui/SafeImage";
 import StaggerEntrance from "@/components/animations/StaggerEntrance";
+import { AnimatedStatusBadge } from "@/components/ui/AnimatedStatusBadge";
+import { AnimatedCheckmark } from "@/components/ui/AnimatedCheckmark";
 import {
   Store,
   Search,
@@ -355,25 +357,10 @@ export default function AdminVendorsPage() {
                     {/* Status & Actions */}
                     <div className="flex flex-row lg:flex-col items-center lg:items-end gap-3 lg:min-w-[180px]">
                       {/* Status Badge */}
-                      <div
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${
-                          vendor.is_verified
-                            ? "bg-accent-success/10 text-accent-success"
-                            : "bg-accent-warning/10 text-accent-warning"
-                        }`}
-                      >
-                        {vendor.is_verified ? (
-                          <>
-                            <CheckCircle className="h-3.5 w-3.5" />
-                            Verified
-                          </>
-                        ) : (
-                          <>
-                            <Clock className="h-3.5 w-3.5" />
-                            {vendor.subscription_status === "suspended" ? "Rejected" : "Pending review"}
-                          </>
-                        )}
-                      </div>
+                      <AnimatedStatusBadge
+                        status={vendor.is_verified ? "verified" : vendor.subscription_status === "suspended" ? "rejected" : "pending"}
+                        label={vendor.is_verified ? "Verified" : vendor.subscription_status === "suspended" ? "Rejected" : "Pending review"}
+                      />
 
                       {/* Subscription Tiers */}
                       <div className="flex items-center gap-1.5 text-xs text-gray-500">
@@ -430,7 +417,7 @@ export default function AdminVendorsPage() {
 
                       {vendor.is_verified && (
                         <div className="flex items-center gap-1 text-xs text-accent-success">
-                          <CheckCircle className="h-3 w-3" />
+                          <AnimatedCheckmark size={13} />
                           Approved
                         </div>
                       )}

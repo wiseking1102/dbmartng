@@ -27,7 +27,7 @@ export function VendorProfileAnimations({ children }: { children: React.ReactNod
 
       // ─── Cover Parallax ───
       gsap.to(".vendor-cover", {
-        y: "15%",
+        y: "8%",
         ease: "none",
         scrollTrigger: {
           trigger: ".vendor-cover",
@@ -40,11 +40,11 @@ export function VendorProfileAnimations({ children }: { children: React.ReactNod
       // ─── Vendor info card ───
       gsap.fromTo(
         ".vendor-info-card",
-        { y: 40, opacity: 0 },
+        { y: 24, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.6,
+          duration: 0.45,
           ease: "power3.out",
           scrollTrigger: {
             trigger: ".vendor-info-card",
@@ -57,13 +57,13 @@ export function VendorProfileAnimations({ children }: { children: React.ReactNod
       // ─── Gallery grid ───
       gsap.fromTo(
         ".gallery-item",
-        { y: 20, opacity: 0, scale: 0.95 },
+        { y: 12, opacity: 0, scale: 0.98 },
         {
           y: 0,
           opacity: 1,
           scale: 1,
-          duration: 0.4,
-          stagger: 0.08,
+          duration: 0.35,
+          stagger: 0.05,
           ease: "power2.out",
           scrollTrigger: {
             trigger: ".gallery-section",
@@ -76,12 +76,12 @@ export function VendorProfileAnimations({ children }: { children: React.ReactNod
       // ─── Listings ───
       gsap.fromTo(
         ".listing-card",
-        { y: 30, opacity: 0 },
+        { y: 18, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.5,
-          stagger: 0.1,
+          duration: 0.4,
+          stagger: 0.06,
           ease: "power2.out",
           scrollTrigger: {
             trigger: ".listings-section",
@@ -112,11 +112,11 @@ export function VendorProfileAnimations({ children }: { children: React.ReactNod
       // ─── Sidebar ───
       gsap.fromTo(
         ".vendor-sidebar",
-        { x: 30, opacity: 0 },
+        { x: 16, opacity: 0 },
         {
           x: 0,
           opacity: 1,
-          duration: 0.6,
+          duration: 0.45,
           ease: "power3.out",
           scrollTrigger: {
             trigger: ".vendor-sidebar",
@@ -126,7 +126,7 @@ export function VendorProfileAnimations({ children }: { children: React.ReactNod
         }
       );
     },
-    { scope: container }
+    { scope: container, dependencies: [prefersReduced], revertOnUpdate: true }
   );
 
   return <div ref={container}>{children}</div>;

@@ -5,6 +5,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import MediaLinkField from "@/components/media/MediaLinkField";
+import { AnimatedCheckmark } from "@/components/ui/AnimatedCheckmark";
 
 type ListingStatus = "pending_review" | "approved" | "rejected" | "flagged";
 
@@ -622,7 +623,8 @@ export default function VendorListingsPage() {
         )}
 
         {success && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+          <div className="success-feedback flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700" role="status">
+            <AnimatedCheckmark size={17} className="shrink-0" />
             {success}
           </div>
         )}

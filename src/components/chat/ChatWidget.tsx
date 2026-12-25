@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import {
   MessageCircle,
   X,
+  Minus,
   Send,
   Sparkles,
   Loader2,
@@ -91,6 +92,7 @@ export function ChatWidget() {
   const pathname = usePathname();
   const hasDashboardTabBar = pathname.startsWith("/dashboard");
   const isVendorProfilePage = pathname.startsWith("/vendors/");
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     document.body.classList.toggle("dashboard-chat-safe-area", hasDashboardTabBar);
@@ -256,6 +258,11 @@ export function ChatWidget() {
     }
   };
 
+  const handleMinimize = useCallback(() => {
+    // Keep any in-flight answer running; minimizing is not the same as closing.
+    setIsOpen(false);
+  }, []);
+
   const handleClose = useCallback(() => {
     setIsOpen(false);
     if (abortRef.current) {
@@ -310,16 +317,18 @@ export function ChatWidget() {
   ];
 
   return (
+    <LayoutGroup id="dbassist-widget">
     <>
       {/* Floating launcher */}
       <AnimatePresence>
         {!isOpen && (
           <motion.button
-            initial={{ opacity: 0, y: 18, scale: 0.92 }}
+            layoutId="dbassist-window"
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.92 }}
-            whileHover={{ y: -3, scale: 1.025 }}
-            whileTap={{ scale: 0.97 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.92 }}
+            whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.025 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
             onClick={() => setIsOpen(true)}
             className={`fixed ${hasDashboardTabBar ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-7" : "bottom-5 sm:bottom-7"} right-4 sm:right-7 z-[70] group flex items-center ${isVendorProfilePage ? "h-14 w-14 justify-center rounded-full border border-white/15 bg-brand-navy p-1" : "gap-3 rounded-full border border-white/15 bg-brand-navy pl-2 pr-5 py-2"} text-white shadow-[0_14px_40px_rgba(9,25,48,0.28)] ring-1 ring-black/5 transition-all duration-300 hover:shadow-[0_18px_48px_rgba(9,25,48,0.36)]`}
             aria-label="Open DBAssist support chat"
@@ -347,22 +356,24 @@ export function ChatWidget() {
           <>
             <motion.div
               className="fixed inset-0 z-[69] bg-slate-950/35 backdrop-blur-[3px] sm:hidden"
-              initial={{ opacity: 0 }}
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={handleClose}
               aria-hidden="true"
             />
             <motion.section
+              layoutId="dbassist-window"
               id="dbassist-widget-panel"
               role="dialog"
               aria-modal="true"
               aria-label="DBAssist marketplace assistant"
               tabIndex={-1}
-              initial={{ opacity: 0, y: 28, scale: 0.96 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 18, scale: 0.88 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 20, scale: 0.97 }}
-              transition={{ type: "spring", stiffness: 330, damping: 30, mass: 0.85 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
+              transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 390, damping: 34, mass: 0.82 }}
+              style={{ transformOrigin: "bottom right" }}
               className="fixed inset-x-0 bottom-0 z-[70] flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-[#fbfcfe] font-sans text-[14px] antialiased shadow-[0_28px_90px_rgba(8,22,43,0.28)] ring-1 ring-slate-900/10 sm:inset-x-auto sm:bottom-7 sm:right-7 sm:h-[min(790px,calc(100dvh-3.5rem))] sm:max-h-[calc(100dvh-3.5rem)] sm:w-[min(460px,calc(100vw-3.5rem))] sm:rounded-[28px]"
             >
               {/* Brand header */}
@@ -394,7 +405,10 @@ export function ChatWidget() {
                           <span className="hidden sm:inline">New chat</span>
                         </button>
                       )}
-                      <button onClick={handleClose} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-all hover:rotate-90 hover:bg-white/10 hover:text-white" aria-label="Close DBAssist">
+                      <button onClick={handleMinimize} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-all hover:-translate-y-0.5 hover:bg-white/10 hover:text-white active:scale-95" aria-label="Minimize DBAssist" title="Minimize">
+                        <Minus className="h-[18px] w-[18px]" />
+                      </button>
+                      <button onClick={handleClose} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white/80 transition-all hover:rotate-90 hover:bg-white/10 hover:text-white active:scale-95" aria-label="Close DBAssist">
                         <X className="h-[18px] w-[18px]" />
                       </button>
                     </div>
@@ -568,5 +582,6 @@ export function ChatWidget() {
         )}
       </AnimatePresence>
     </>
+    </LayoutGroup>
   );
 }

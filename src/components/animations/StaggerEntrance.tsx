@@ -34,9 +34,9 @@ interface StaggerEntranceProps {
 export default function StaggerEntrance({
   children,
   className = "",
-  stagger = 0.07,
-  duration = 0.4,
-  y = 12,
+  stagger = 0.055,
+  duration = 0.32,
+  y = 8,
 }: StaggerEntranceProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
@@ -53,11 +53,11 @@ export default function StaggerEntrance({
         y: 0,
         duration,
         stagger,
-        ease: "power2.out",
+        ease: "power3.out",
         clearProps: "transform",
       });
     },
-    { scope: containerRef, dependencies: [prefersReduced, stagger, duration, y] }
+    { scope: containerRef, dependencies: [prefersReduced, stagger, duration, y], revertOnUpdate: true }
   );
 
   if (prefersReduced) {

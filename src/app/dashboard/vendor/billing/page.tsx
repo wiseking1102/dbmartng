@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/layout/header";
+import { AnimatedCheckmark } from "@/components/ui/AnimatedCheckmark";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import StaggerEntrance from "@/components/animations/StaggerEntrance";
@@ -585,22 +586,22 @@ export default function BillingPage() {
                   {(isPro || isTrial) && (
                     <>
                       <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <CheckCircle className="h-4 w-4 text-accent-success" />
+                        <AnimatedCheckmark size={16} className="text-accent-success" />
                         Unlimited listings
                       </div>
 
                       <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <CheckCircle className="h-4 w-4 text-accent-success" />
+                        <AnimatedCheckmark size={16} className="text-accent-success" />
                         Full analytics dashboard
                       </div>
 
                       <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <CheckCircle className="h-4 w-4 text-accent-success" />
+                        <AnimatedCheckmark size={16} className="text-accent-success" />
                         In-site messaging
                       </div>
 
                       <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <CheckCircle className="h-4 w-4 text-accent-success" />
+                        <AnimatedCheckmark size={16} className="text-accent-success" />
                         Ad & sponsorship eligibility
                       </div>
                     </>
@@ -609,22 +610,22 @@ export default function BillingPage() {
                   {isFree && (
                     <>
                       <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <CheckCircle className="h-4 w-4 text-accent-success" />
+                        <AnimatedCheckmark size={16} className="text-accent-success" />
                         Up to 5 listings
                       </div>
 
                       <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <CheckCircle className="h-4 w-4 text-accent-success" />
+                        <AnimatedCheckmark size={16} className="text-accent-success" />
                         Basic business profile
                       </div>
 
                       <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <CheckCircle className="h-4 w-4 text-accent-success" />
+                        <AnimatedCheckmark size={16} className="text-accent-success" />
                         Public search visibility
                       </div>
 
                       <div className="flex items-center gap-2 text-sm text-gray-600">
-                        <CheckCircle className="h-4 w-4 text-accent-success" />
+                        <AnimatedCheckmark size={16} className="text-accent-success" />
                         Contact via phone/email
                       </div>
                     </>

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Image from "@/components/ui/SafeImage";
 import { Header } from "@/components/layout/header";
+import { AnimatedStatusBadge } from "@/components/ui/AnimatedStatusBadge";
 import { Footer } from "@/components/layout/footer";
 import { Button } from "@/components/ui/button";
 import {
@@ -411,10 +412,7 @@ export default async function VendorProfilePage({
                         </h1>
 
                         {vendor.is_verified && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent-success/10 text-accent-success text-xs font-semibold">
-                            <Shield className="h-3.5 w-3.5" />
-                            Verified
-                          </span>
+                          <AnimatedStatusBadge status="verified" label="Verified" className="px-2.5 py-1" />
                         )}
 
                         {reviewCount > 0 && (

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Send } from "lucide-react";
 import { Turnstile } from "@/components/ui/Turnstile";
+import { AnimatedCheckmark } from "@/components/ui/AnimatedCheckmark";
 import { toast } from "sonner";
 
 export default function ContactForm() {
@@ -62,7 +63,7 @@ export default function ContactForm() {
     return (
       <div className="text-center py-8">
         <div className="w-16 h-16 rounded-full bg-accent-success/10 flex items-center justify-center mx-auto mb-4">
-          <Send className="h-8 w-8 text-accent-success" />
+          <AnimatedCheckmark size={38} className="text-accent-success" />
         </div>
         <h3 className="text-lg font-bold text-brand-navy mb-2">
           Message Sent!

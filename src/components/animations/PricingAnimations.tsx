@@ -25,11 +25,11 @@ export function PricingAnimations({ children }: { children: React.ReactNode }) {
       // ─── Hero section ───
       gsap.fromTo(
         ".pricing-hero",
-        { y: 30, opacity: 0 },
+        { y: 18, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.7,
+          duration: 0.48,
           ease: "power3.out",
           scrollTrigger: {
             trigger: ".pricing-hero",
@@ -42,14 +42,14 @@ export function PricingAnimations({ children }: { children: React.ReactNode }) {
       // ─── Pricing Cards ───
       gsap.fromTo(
         ".pricing-card",
-        { y: 50, opacity: 0, scale: 0.95 },
+        { y: 24, opacity: 0, scale: 0.98 },
         {
           y: 0,
           opacity: 1,
           scale: 1,
-          duration: 0.6,
-          stagger: 0.15,
-          ease: "back.out(1.4)",
+          duration: 0.42,
+          stagger: 0.08,
+          ease: "power3.out",
           scrollTrigger: {
             trigger: ".pricing-cards",
             start: "top 80%",
@@ -61,12 +61,12 @@ export function PricingAnimations({ children }: { children: React.ReactNode }) {
       // ─── FAQ Section ───
       gsap.fromTo(
         ".faq-item",
-        { y: 20, opacity: 0 },
+        { y: 12, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.4,
-          stagger: 0.08,
+          duration: 0.32,
+          stagger: 0.045,
           ease: "power2.out",
           scrollTrigger: {
             trigger: ".faq-section",
@@ -76,7 +76,7 @@ export function PricingAnimations({ children }: { children: React.ReactNode }) {
         }
       );
     },
-    { scope: container }
+    { scope: container, dependencies: [prefersReduced], revertOnUpdate: true }
   );
 
   return <div ref={container}>{children}</div>;

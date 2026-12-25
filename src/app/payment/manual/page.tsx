@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { formatNaira } from "@/lib/utils";
+import { AnimatedCheckmark } from "@/components/ui/AnimatedCheckmark";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -34,6 +35,7 @@ export default function ManualPaymentPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [accountCopied, setAccountCopied] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [details, setDetails] =
     useState<ManualPaymentDetails | null>(null);
@@ -130,8 +132,14 @@ export default function ManualPaymentPage() {
   }, [router]);
 
   const copyAccountNumber = async () => {
-    await navigator.clipboard.writeText(accountNumber);
-    toast.success("Account number copied");
+    try {
+      await navigator.clipboard.writeText(accountNumber);
+      setAccountCopied(true);
+      window.setTimeout(() => setAccountCopied(false), 1600);
+      toast.success("Account number copied");
+    } catch {
+      toast.error("Could not copy the account number. Please copy it manually.");
+    }
   };
 
   const submitPayment = async () => {
@@ -220,7 +228,7 @@ export default function ManualPaymentPage() {
         <main className="min-h-screen bg-surface-secondary pt-24 px-4">
           <div className="mx-auto max-w-xl">
             <div className="glass rounded-3xl p-8 text-center">
-              <CheckCircle className="h-16 w-16 mx-auto mb-5 text-accent-success" />
+              <AnimatedCheckmark size={64} className="mx-auto mb-5 text-accent-success" strokeWidth={2.1} />
 
               <h1 className="text-2xl font-bold text-brand-navy">
                 Payment Submitted
@@ -350,10 +358,10 @@ export default function ManualPaymentPage() {
                         <button
                           type="button"
                           onClick={copyAccountNumber}
-                          className="p-2 rounded-lg hover:bg-gray-100"
+                          className="press p-2 rounded-lg hover:bg-gray-100"
                           aria-label="Copy account number"
                         >
-                          <Copy className="h-5 w-5 text-brand-gold" />
+                          {accountCopied ? <AnimatedCheckmark size={20} className="text-accent-success" /> : <Copy className="h-5 w-5 text-brand-gold" />}
                         </button>
                       ) : null}
                     </div>

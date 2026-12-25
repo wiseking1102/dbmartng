@@ -4,13 +4,13 @@ import { useState, useEffect } from "react";
 import {
   Share2,
   Copy,
-  Check,
   ExternalLink,
   Gift,
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { AnimatedCheckmark } from "@/components/ui/AnimatedCheckmark";
 import { ReferralStatsGrid, type ReferralStats } from "./ReferralStatsGrid";
 
 interface ReferralShareCardProps {
@@ -126,7 +126,7 @@ export function ReferralShareCard({
                 aria-label="Copy referral link"
               >
                 {codeCopied ? (
-                  <Check className="h-4 w-4 text-accent-success" />
+                  <AnimatedCheckmark size={16} className="text-accent-success" />
                 ) : (
                   <Copy className="h-4 w-4" />
                 )}

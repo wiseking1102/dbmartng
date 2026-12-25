@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { AnimatedCheckmark } from "@/components/ui/AnimatedCheckmark";
 import { useAuth } from "@/hooks/useAuth";
 import { createClient } from "@/lib/supabase/client";
 import { slugify } from "@/lib/utils";
@@ -1469,7 +1470,7 @@ export default function VendorOnboardingPage() {
               ) : (
                 <div className="text-center py-6">
                   <div className="w-16 h-16 rounded-full bg-accent-success/10 flex items-center justify-center mx-auto mb-4">
-                    <CheckCircle2 className="h-8 w-8 text-accent-success" />
+                    <AnimatedCheckmark size={36} className="text-accent-success" />
                   </div>
 
                   <h3 className="text-lg font-bold text-brand-navy mb-2">

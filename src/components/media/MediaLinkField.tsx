@@ -213,7 +213,7 @@ export default function MediaLinkField({ kind, urls, onChange, max, bucket, sing
       {urls.length > 0 && (
         <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
           {urls.map((url, i) => (
-            <div key={url} className="relative aspect-square overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
+            <div key={url} className="media-preview-enter relative aspect-square overflow-hidden rounded-2xl border border-gray-200 bg-gray-100">
               {kind === "image" ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={url} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" onError={(e) => (e.currentTarget.style.opacity = "0.35")} />
@@ -227,7 +227,7 @@ export default function MediaLinkField({ kind, urls, onChange, max, bucket, sing
                 type="button"
                 onClick={() => onChange(urls.filter((_, idx) => idx !== i))}
                 aria-label={`Remove ${label} ${i + 1}`}
-                className="absolute right-2 top-2 rounded-full bg-red-600 p-1.5 text-white"
+                className="press absolute right-2 top-2 rounded-full bg-red-600 p-1.5 text-white"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

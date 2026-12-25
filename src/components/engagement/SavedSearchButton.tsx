@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Bookmark, BookmarkCheck, Loader2, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ export function SavedSearchButton({ query, filters = {}, className = "" }: Saved
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [showPrompt, setShowPrompt] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
 
   // Reset saved state when query changes
   useEffect(() => {
@@ -58,9 +59,12 @@ export function SavedSearchButton({ query, filters = {}, className = "" }: Saved
 
   return (
     <>
-      <button
+      <motion.button
+        whileHover={prefersReducedMotion ? undefined : { y: -1 }}
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
         onClick={handleSave}
         disabled={saving || saved}
+        aria-pressed={saved}
         className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
           saved
             ? "bg-accent-success/10 text-accent-success border border-accent-success/20"
@@ -68,24 +72,32 @@ export function SavedSearchButton({ query, filters = {}, className = "" }: Saved
         } ${className}`}
         title={saved ? "Search saved" : "Save this search"}
       >
-        {saving ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : saved ? (
-          <BookmarkCheck className="h-4 w-4" />
-        ) : (
-          <Bookmark className="h-4 w-4" />
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {saving ? (
+            <motion.span key="saving" initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }}>
+              <Loader2 className="h-4 w-4 animate-spin" />
+            </motion.span>
+          ) : saved ? (
+            <motion.span key="saved" initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.65, rotate: -18 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.65 }}>
+              <BookmarkCheck className="h-4 w-4" />
+            </motion.span>
+          ) : (
+            <motion.span key="bookmark" initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
+              <Bookmark className="h-4 w-4" />
+            </motion.span>
+          )}
+        </AnimatePresence>
         <span className="hidden sm:inline">
           {saved ? "Saved" : "Save Search"}
         </span>
-      </button>
+      </motion.button>
 
       {/* Sign-in prompt */}
       <AnimatePresence>
         {showPrompt && (
           <motion.div
             className="fixed inset-0 z-[80] flex items-center justify-center bg-black/30 backdrop-blur-sm p-4"
-            initial={{ opacity: 0 }}
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
@@ -93,9 +105,9 @@ export function SavedSearchButton({ query, filters = {}, className = "" }: Saved
 
             <motion.div
               className="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6"
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
             >
               <button
                 onClick={() => setShowPrompt(false)}
