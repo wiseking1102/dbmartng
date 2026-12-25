@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { usePathname } from "next/navigation";
 import {
   MessageSquare,
   X,
@@ -45,6 +46,14 @@ const QUICK_ACTIONS = [
 // ─── Component ──────────────────────────────────────────────
 
 export function ChatWidget() {
+  const pathname = usePathname();
+  const hasDashboardTabBar = pathname.startsWith("/dashboard");
+
+  useEffect(() => {
+    document.body.classList.toggle("dashboard-chat-safe-area", hasDashboardTabBar);
+    return () => document.body.classList.remove("dashboard-chat-safe-area");
+  }, [hasDashboardTabBar]);
+
   const [isOpen, setIsOpen] = useState(false);
   const [liveUrl, setLiveUrl] = useState("");
   useEffect(() => {
@@ -217,7 +226,7 @@ export function ChatWidget() {
       {/* ─── FAB Button ─── */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-2xl bg-brand-navy text-white shadow-xl hover:bg-brand-navy-light hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center group"
+        className={`fixed ${hasDashboardTabBar ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6" : "bottom-6"} right-6 z-[70] w-14 h-14 rounded-2xl bg-brand-navy text-white shadow-xl hover:bg-brand-navy-light hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center group`}
         aria-label={isOpen ? "Close chat" : "Open support"}
       >
         {isOpen ? (
@@ -238,7 +247,7 @@ export function ChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed bottom-24 right-6 z-50 w-[360px] sm:w-[400px] h-[560px] max-h-[80vh] bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col"
+            className={`fixed ${hasDashboardTabBar ? "bottom-[calc(7.5rem+env(safe-area-inset-bottom))] md:bottom-24 max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))]" : "bottom-24 max-h-[80vh]"} right-4 sm:right-6 z-[70] w-[min(360px,calc(100vw-2rem))] sm:w-[400px] h-[560px] bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col`}
           >
             {/* ─── Header with Tab Navigation ─── */}
             <div className="bg-gradient-to-r from-brand-navy to-brand-navy-dark text-white shrink-0">

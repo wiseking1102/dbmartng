@@ -468,3 +468,15 @@ html, body { overflow-x: clip; }
 @keyframes adFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .ad-fade { animation: adFade .4s ease both; }
 @media (prefers-reduced-motion: reduce) { .ad-fade { animation: none; } }
+
+
+/* Keep third-party live chat controls clear of the mobile dashboard tab bar. */
+@media (max-width: 767px) {
+  body.dashboard-chat-safe-area #tawkchat-container,
+  body.dashboard-chat-safe-area #tawkchat-minified-iframe,
+  body.dashboard-chat-safe-area #tawkchat-iframe-container,
+  body.dashboard-chat-safe-area iframe[id^="tawk"] {
+    bottom: calc(5.75rem + env(safe-area-inset-bottom)) !important;
+    z-index: 70 !important;
+  }
+}
