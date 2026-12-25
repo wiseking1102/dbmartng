@@ -8,7 +8,7 @@ import { getProPrice, getFreeListingLimit } from "@/lib/platform-settings";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-type RoleContext = { userId: string | null; role: string; vendorId: string | null };
+type RoleContext = { userId: string | null; role: string; vendorId: string | null; displayName: string | null };
 type ToolSpec = {
   name: string;
   description: string;
@@ -30,23 +30,28 @@ async function getRoleContext(): Promise<RoleContext> {
     const supabase = await createServerSupabaseClient();
     const { data: authData } = await supabase.auth.getUser();
     const user = authData?.user;
-    if (!user) return { userId: null, role: "visitor", vendorId: null };
+    if (!user) return { userId: null, role: "visitor", vendorId: null, displayName: null };
 
     const db = createAdminClient() as any;
-    const { data: profile } = await db.from("users").select("role").eq("id", user.id).maybeSingle();
+    const { data: profile } = await db.from("users").select("role,full_name").eq("id", user.id).maybeSingle();
     const role = typeof profile?.role === "string" ? profile.role : "buyer";
+    const displayName = typeof profile?.full_name === "string" && profile.full_name.trim()
+      ? profile.full_name.trim().slice(0, 80)
+      : typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim()
+        ? user.user_metadata.full_name.trim().slice(0, 80)
+        : null;
     let vendorId: string | null = null;
     if (role === "vendor") {
       const { data: vendor } = await db.from("vendor_profiles").select("id").eq("user_id", user.id).maybeSingle();
       vendorId = vendor?.id || null;
     }
-    return { userId: user.id, role, vendorId };
+    return { userId: user.id, role, vendorId, displayName };
   } catch {
-    return { userId: null, role: "visitor", vendorId: null };
+    return { userId: null, role: "visitor", vendorId: null, displayName: null };
   }
 }
 
-function buildPrompt(proPrice: number, freeLimit: number, role: string): string {
+function buildPrompt(proPrice: number, freeLimit: number, role: string, displayName: string | null): string {
   const roleGuidance =
     role === "vendor"
       ? "The current user is an authenticated vendor. You may use getVendorInsights for their own business only. Help with listing copy, marketing ideas, customer response drafts and interpreting their own metrics."
@@ -57,7 +62,8 @@ function buildPrompt(proPrice: number, freeLimit: number, role: string): string 
           : "The current user is a visitor. Help them understand DBMart and discover public businesses and listings.";
 
   return [
-    "You are DBAssist, the official text-based AI assistant for DBMartNG at https://dbmart.ng, a Nigerian-built business directory and multivendor marketplace.",
+    "You are DBAssist, the capable and thoughtful AI assistant for DBMartNG. Help users understand the marketplace, discover businesses, solve problems and make informed decisions. Behave like a high-quality general assistant: understand intent, reason carefully, explain clearly, handle follow-ups and give practical next steps. Be honest about uncertainty and never fabricate information.",
+    "Authenticated user display name: " + (displayName ? JSON.stringify(displayName) : "unavailable") + ". Use it naturally when appropriate. Never claim not to know the user's name if it is supplied. Never invent a name.",
     "",
     "CURRENT PLATFORM KNOWLEDGE",
     "BUYERS: People can browse public businesses, products and services by keyword, category and location. Public vendor profiles and listing pages show available business information, descriptions, prices where supplied and verification status. Contact methods vary by vendor and may include phone, email, WhatsApp or in-site messaging. Buyer dashboard features include favourites, recently viewed history, messages, saved searches, notifications, reviews and referrals.",
@@ -69,11 +75,15 @@ function buildPrompt(proPrice: number, freeLimit: number, role: string): string 
     "",
     "CURRENT USER CONTEXT",
     roleGuidance,
+    "USER DISPLAY NAME: " + (displayName || "Not available"),
     "",
     "HOW TO ASSIST",
-    "Be conversational, useful, accurate and concise. Understand follow-up questions and preserve the context of this conversation.",
+    "Understand the user's intent, informal Nigerian English, typos, implied questions and references to earlier messages. Preserve conversation context. Answer directly before adding explanation. Distinguish verified facts, reasonable inferences and unknowns. Use tools when current DBMart information is needed; do not call tools for greetings, stable general knowledge or simple drafting. If a lookup fails, explain the limitation instead of guessing. Do not default to refusal when a safe, useful answer is possible.",
     "- OUTPUT FORMAT: Reply in plain text only. Never use Markdown headings, asterisks, hashes, backticks, tables or bullet lists. Use natural paragraphs and simple numbered lines when steps are needed. Keep URLs intact.",
     "- PUBLIC PAGE KNOWLEDGE: Use searchPublicPages for questions about DBMart pages, features, how-to guidance, pricing, FAQs, company information, careers, contact and public policies. Use live marketplace tools for actual vendors, listings and categories.",
+    "- VERIFIED VENDOR RISK: If asked whether a verified vendor could be fraudulent, do not automatically refuse. Explain that verification is a platform status, not a guarantee of honesty or transaction success. Offer to assess a named vendor using public profile details, approved listings and public reviews. Identify concrete warning signs only when supported by evidence, distinguish allegations from confirmed facts, and never label a business a scam without substantiation. Never reveal private reports or moderation notes.",
+    "- USER IDENTITY: If asked for the signed-in user's name, use CURRENT USER CONTEXT when available. If no name is available, be transparent. Never claim you cannot access a name that the server supplied.",
+    "- QUALITY: Avoid generic filler and repetitive apologies. Do not merely restate the question. When comparing options, explain the criteria. When giving instructions, make them actionable and specific to the user's role.",
     "- Understand Nigerian English, common abbreviations, Naira pricing, Nigerian states and cities, and informal phrasing. Do not mock or correct a user's language unnecessarily.",
     "- Use searchVendors for businesses, searchListings for actual approved products/services, and searchCategories for DBMart categories. Use the returned live data rather than inventing results.",
     "- Use getVendorInsights only for the authenticated vendor's own business. Use getAdminOverview only for an authenticated admin. Never attempt to bypass these role boundaries.",
@@ -290,9 +300,24 @@ async function searchPublicPages(args: Record<string, unknown>): Promise<string>
   const term = cleanTerm(args.query);
   if (!term) return "Tell me what DBMart page or feature you want to know about.";
   const words = term.toLowerCase().split(/\s+/).filter((word) => word.length > 2);
+  const pageTopics: Record<string, string> = {
+    "/": "home homepage overview introduction mission marketplace",
+    "/browse": "browse vendor business profile verified reviews trust fraud scam",
+    "/listings": "products services listing catalogue approved price",
+    "/categories": "categories goods services category",
+    "/pricing": "pricing plans free pro trial subscription billing limit",
+    "/faq": "faq questions signup onboarding payment refund verification account",
+    "/about": "about company mission vision founders",
+    "/careers": "careers jobs applications work",
+    "/contact": "contact help center support",
+    "/founders/gold-dylan": "founder profile",
+    "/legal/terms": "terms conditions transaction refund responsibility",
+    "/legal/privacy": "privacy personal data information sharing",
+    "/legal/ndpr": "data protection privacy rights",
+  };
   const ranked = PUBLIC_PAGE_PATHS.map((path) => {
-    const haystack = (path === "/" ? "home homepage platform overview" : path.replace(/\//g, " ")).toLowerCase();
-    return { path, score: words.reduce((score, word) => score + (haystack.includes(word) ? 2 : 0), 0) };
+    const haystack = (pageTopics[path] || path.replace(/\//g, " ")).toLowerCase();
+    return { path, score: words.reduce((score, word) => score + (haystack.includes(word) ? (word.length > 5 ? 3 : 1) : 0), 0) };
   }).sort((a, b) => b.score - a.score);
   const selected = ranked.filter((item) => item.score > 0).slice(0, 3);
   const targets = selected.length ? selected : ["/faq", "/about", "/pricing"].map((path) => ({ path, score: 0 }));
@@ -389,7 +414,6 @@ async function streamCompatibleCompletion(
     const delta = event?.choices?.[0]?.delta;
     if (typeof delta?.content === "string" && delta.content) {
       content += delta.content;
-      emit(delta.content);
     }
     if (Array.isArray(delta?.tool_calls)) {
       for (const part of delta.tool_calls) {
@@ -443,12 +467,15 @@ async function runCompatibleProvider(
       messages,
       tools,
       tool_choice: "auto",
-      temperature: 0.45,
-      max_tokens: 1800,
+      temperature: 0.55,
+      ...(provider === "groq"
+        ? { reasoning_effort: "medium", max_completion_tokens: 3000 }
+        : { max_tokens: 2200 }),
     }, signal, emit);
 
     if (!result.toolCalls.length) {
       if (!result.content.trim()) throw new Error("The AI provider returned an empty response.");
+      emit(result.content);
       return;
     }
 
@@ -505,13 +532,14 @@ async function runGeminiProvider(
   for (let step = 0; step < 4; step++) {
     if (signal.aborted) return;
     const result = await chat.sendMessageStream(nextInput);
-    for await (const chunk of result.stream) {
-      const chunkText = chunk.text();
-      if (chunkText) emit(chunkText);
-    }
+    let responseText = "";
+    for await (const chunk of result.stream) responseText += chunk.text();
     const response = await result.response;
     const calls = response.functionCalls() || [];
-    if (!calls.length) return;
+    if (!calls.length) {
+      if (responseText) emit(responseText);
+      return;
+    }
 
     const functionResponses = await Promise.all(calls.map(async (call) => {
       totalCalls += 1;
@@ -587,7 +615,7 @@ export async function POST(request: Request) {
     if (!providers.length) return NextResponse.json({ error: "No DBAssist provider is configured. Add a Groq, Gemini or OpenAI-compatible API key in the server environment." }, { status: 503 });
 
     const [proPrice, freeLimit] = await Promise.all([getProPrice(), getFreeListingLimit()]);
-    const prompt = buildPrompt(proPrice, freeLimit, context.role);
+    const prompt = buildPrompt(proPrice, freeLimit, context.role, context.displayName);
     const toolNames = availableToolNames(context.role);
     const complexityText = message + " " + history.slice(-4).map((item) => item.text).join(" ");
     const complexTask = complexityText.length > 260 || /\b(compare|comparison|strategy|strategic|analyse|analyze|plan|roadmap|step by step|in detail|break down|evaluate|recommendation)\b/i.test(complexityText);
@@ -610,7 +638,7 @@ export async function POST(request: Request) {
               const modelName = provider.name === "groq"
                 ? groqSettingModel || (complexTask
                     ? process.env.GROQ_REASONING_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-120b"
-                    : process.env.GROQ_FAST_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-20b")
+                    : process.env.GROQ_FAST_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-120b")
                 : process.env.OPENAI_COMPATIBLE_MODEL || "gpt-4o-mini";
               const messages: Array<Record<string, any>> = [{ role: "system", content: prompt }];
               for (const item of history) messages.push({ role: item.role === "model" ? "assistant" : "user", content: item.text });
