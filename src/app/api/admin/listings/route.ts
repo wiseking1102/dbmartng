@@ -203,11 +203,11 @@ export async function PATCH(request: Request) {
       // Fetch vendor details for the matched listing
       const { data: vendorData } = await adminClient
         .from("vendor_profiles")
-        .select("business_name, slug")
+        .select("business_name, slug, city, state")
         .eq("id", vendorId)
         .single();
 
-      const vendor = vendorData as { business_name: string; slug: string } | null;
+      const vendor = vendorData as { business_name: string; slug: string; city?: string | null; state?: string | null } | null;
 
       if (vendor) {
         matchListingAgainstSavedSearches({
@@ -218,6 +218,8 @@ export async function PATCH(request: Request) {
           tags: listingData.tags,
           vendorName: vendor.business_name,
           vendorSlug: vendor.slug,
+          vendorCity: vendor.city,
+          vendorState: vendor.state,
         });
 
         // Make the new listing discoverable right away: fresh sitemap + instant ping to search engines.

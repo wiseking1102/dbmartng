@@ -68,8 +68,12 @@ export async function matchVendorAgainstSavedSearches(params: {
       const filterCategory = filters.category?.toLowerCase();
       const categoryMatch = !filterCategory ||
         textMatchesQuery(categoryName, filterCategory);
+      const filterLocation = filters.location?.trim();
+      const locationMatch = !filterLocation ||
+        textMatchesQuery(params.vendorCity ?? null, filterLocation) ||
+        textMatchesQuery(params.vendorState ?? null, filterLocation);
 
-      if (queryMatch && categoryMatch) {
+      if (queryMatch && categoryMatch && locationMatch) {
         // Create notification for the buyer
         await adminClient.from("notifications").insert({
           user_id: search.buyer_id,
@@ -104,6 +108,8 @@ export async function matchListingAgainstSavedSearches(params: {
   tags: string[];
   vendorName: string;
   vendorSlug: string;
+  vendorCity?: string | null;
+  vendorState?: string | null;
 }): Promise<void> {
   try {
     const adminClient = createAdminClient();
@@ -140,8 +146,12 @@ export async function matchListingAgainstSavedSearches(params: {
       const filterCategory = filters.category?.toLowerCase();
       const categoryMatch = !filterCategory ||
         textMatchesQuery(categoryName, filterCategory);
+      const filterLocation = filters.location?.trim();
+      const locationMatch = !filterLocation ||
+        textMatchesQuery(params.vendorCity ?? null, filterLocation) ||
+        textMatchesQuery(params.vendorState ?? null, filterLocation);
 
-      if (queryMatch && categoryMatch) {
+      if (queryMatch && categoryMatch && locationMatch) {
         // Create notification for the buyer
         await adminClient.from("notifications").insert({
           user_id: search.buyer_id,

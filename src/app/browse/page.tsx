@@ -43,6 +43,7 @@ type CategoryRow = {
 function buildBrowseHref(params: {
   q?: string;
   category?: string;
+  location?: string;
   page?: number;
 }): string {
   const search = new URLSearchParams();
@@ -53,6 +54,10 @@ function buildBrowseHref(params: {
 
   if (params.category) {
     search.set("category", params.category);
+  }
+
+  if (params.location) {
+    search.set("location", params.location);
   }
 
   if (params.page && params.page > 1) {
@@ -81,8 +86,9 @@ export async function generateMetadata({
   const sp = await searchParams;
   const page = Math.max(1, parseInt(typeof sp.page === "string" ? sp.page : "1", 10) || 1);
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
-  const hasFilter = !!q || typeof sp.category === "string";
-  const title = (q ? `${q} for sale in Nigeria` : "Browse Nigerian businesses, products and services") + (page > 1 ? ` (page ${page})` : "");
+  const location = typeof sp.location === "string" ? sp.location.trim().slice(0, 60) : "";
+  const hasFilter = !!q || typeof sp.category === "string" || !!location;
+  const title = (q ? `${q} for sale in Nigeria` : "Browse Nigerian businesses, products and services") + (location ? ` in ${location}` : "") + (page > 1 ? ` (page ${page})` : "");
   return {
     title,
     description:
@@ -108,6 +114,10 @@ export default async function BrowsePage({
   const categorySlug =
     typeof resolvedParams.category === "string"
       ? resolvedParams.category.trim().slice(0, 80)
+      : "";
+  const location =
+    typeof resolvedParams.location === "string"
+      ? resolvedParams.location.trim().replace(/[^\p{L}\p{N}\s-]/gu, " ").slice(0, 60).trim()
       : "";
 
   const page =
@@ -223,6 +233,10 @@ export default async function BrowsePage({
     );
   }
 
+  if (location) {
+    vendorQuery = vendorQuery.or(`city.ilike.%${location}%,state.ilike.%${location}%`);
+  }
+
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
@@ -327,27 +341,37 @@ export default async function BrowsePage({
             <p className="text-gray-300 mb-6 max-w-xl">
               Discover verified businesses across Nigeria
             </p>
-            <div className="max-w-2xl">
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 z-10 text-gray-400" />
-                <form action="/browse" method="get">
-                  {categorySlug && (
-                    <input type="hidden" name="category" value={categorySlug} />
-                  )}
+            <div className="max-w-3xl">
+              <form action="/browse" method="get" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+                {categorySlug && (
+                  <input type="hidden" name="category" value={categorySlug} />
+                )}
+                <div className="relative">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 z-10 text-gray-400" />
                   <input
-                    type="text"
+                    type="search"
                     name="q"
                     defaultValue={q}
                     placeholder="Search vendors, products, or services..."
                     className="w-full h-12 pl-12 pr-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-gold focus:border-transparent"
                   />
-                </form>
-              </div>
+                </div>
+                <input
+                  type="search"
+                  name="location"
+                  defaultValue={location}
+                  placeholder="City or state"
+                  aria-label="Filter vendors by city or state"
+                  className="w-full h-12 px-4 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-gold focus:border-transparent"
+                />
+                <button type="submit" className="sr-only">Search vendors</button>
+              </form>
               <div className="mt-4">
                 <SavedSearchButton
                   query={q}
                   filters={{
                     category: selectedCategory?.slug ?? "",
+                    location,
                   }}
                 />
               </div>
@@ -364,7 +388,7 @@ export default async function BrowsePage({
             <StaggerEntrance>
             <div className="flex flex-wrap gap-2 mb-8">
               <Link
-                href={buildBrowseHref({ q })}
+                href={buildBrowseHref({ q, location })}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
                   !categorySlug
                     ? "bg-brand-navy text-white"
@@ -376,7 +400,7 @@ export default async function BrowsePage({
               {categories.map((category) => (
                 <Link
                   key={category.id}
-                  href={buildBrowseHref({ q, category: category.slug })}
+                  href={buildBrowseHref({ q, location, category: category.slug })}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
                     categorySlug === category.slug
                       ? "bg-brand-navy text-white"
@@ -503,6 +527,7 @@ export default async function BrowsePage({
                   <Link
                     href={buildBrowseHref({
                       q,
+                      location,
                       category: selectedCategory?.slug,
                       page: page - 1,
                     })}
@@ -521,6 +546,7 @@ export default async function BrowsePage({
                   <Link
                     href={buildBrowseHref({
                       q,
+                      location,
                       category: selectedCategory?.slug,
                       page: page + 1,
                     })}
