@@ -73,13 +73,13 @@ export default function AdminJobsPage() {
   }, [user, statusFilter]);
 
   useEffect(() => {
-    if (!loading && (!user || role !== "admin")) {
+    if (!loading && (!user || (role !== "admin" && role !== "sub_admin"))) {
       router.push("/auth");
     }
   }, [user, role, loading, router]);
 
   useEffect(() => {
-    if (user && role === "admin") {
+    if (user && (role === "admin" || role === "sub_admin")) {
       fetchApplications();
     }
   }, [user, role, fetchApplications]);
@@ -234,7 +234,7 @@ export default function AdminJobsPage() {
                           app.status === "invited" ? "bg-accent-success/10 text-accent-success" :
                           "bg-gray-100 text-gray-500"
                         }`}>{app.status}</span>
-                        {app.status === "pending" && (
+                        {role === "admin" && app.status === "pending" && (
                           <div className="flex gap-2">
                             <Button variant="outline" size="sm" onClick={() => handleAction(app.id, "reviewed")} disabled={actionLoading === app.id}>
                               {actionLoading === app.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />}
