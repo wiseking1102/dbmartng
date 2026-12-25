@@ -151,26 +151,26 @@ export function ChatWidget() {
 
         const decoder = new TextDecoder();
         let botText = "";
+        let hasStarted = false;
         const botMessageId = `bot-${Date.now()}`;
-
-        setMessages((prev) => [
-          ...prev,
-          { role: "model", text: "", id: botMessageId },
-        ]);
 
         while (true) {
           const { done, value } = await reader.read();
+          const chunk = done ? decoder.decode() : decoder.decode(value, { stream: true });
+          if (chunk) {
+            botText += chunk;
+            if (!hasStarted) {
+              hasStarted = true;
+              setMessages((prev) => [...prev, { role: "model", text: botText, id: botMessageId }]);
+            } else {
+              setMessages((prev) =>
+                prev.map((m) => m.id === botMessageId ? { ...m, text: botText } : m)
+              );
+            }
+          }
           if (done) break;
-
-          const chunk = decoder.decode(value, { stream: true });
-          botText += chunk;
-
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === botMessageId ? { ...m, text: botText } : m
-            )
-          );
         }
+        if (!hasStarted) throw new Error("DBAssist returned an empty response. Please try again.");
       } catch (err: unknown) {
         if (err instanceof Error && err.name === "AbortError") return;
 
@@ -365,14 +365,12 @@ export function ChatWidget() {
                         <Bot className="h-4 w-4 text-brand-gold" />
                       </div>
                       <div className="max-w-[80%] px-4 py-3 rounded-2xl bg-white border border-gray-100 shadow-sm rounded-tl-md">
-                        <div className="flex items-center gap-2">
-                          <div className="flex gap-1">
-                            <span className="w-2 h-2 rounded-full bg-brand-gold/40 animate-bounce" style={{ animationDelay: "0ms" }} />
-                            <span className="w-2 h-2 rounded-full bg-brand-gold/40 animate-bounce" style={{ animationDelay: "150ms" }} />
-                            <span className="w-2 h-2 rounded-full bg-brand-gold/40 animate-bounce" style={{ animationDelay: "300ms" }} />
+                        <div className="flex items-center gap-1.5" role="status" aria-label="DBAssist is typing">
+                            <span className="sr-only">DBAssist is typing</span>
+                            <span className="w-2 h-2 rounded-full bg-brand-gold animate-bounce" style={{ animationDelay: "0ms" }} />
+                            <span className="w-2 h-2 rounded-full bg-brand-gold animate-bounce" style={{ animationDelay: "150ms" }} />
+                            <span className="w-2 h-2 rounded-full bg-brand-gold animate-bounce" style={{ animationDelay: "300ms" }} />
                           </div>
-                          <span className="text-xs text-gray-400">Thinking...</span>
-                        </div>
                       </div>
                     </div>
                   )}

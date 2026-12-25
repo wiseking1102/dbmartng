@@ -439,6 +439,7 @@ async function streamCompatibleCompletion(
     const delta = event?.choices?.[0]?.delta;
     if (typeof delta?.content === "string" && delta.content) {
       content += delta.content;
+      emit(delta.content);
     }
     if (Array.isArray(delta?.tool_calls)) {
       for (const part of delta.tool_calls) {
@@ -500,7 +501,6 @@ async function runCompatibleProvider(
 
     if (!result.toolCalls.length) {
       if (!result.content.trim()) throw new Error("The AI provider returned an empty response.");
-      emit(result.content);
       return;
     }
 
@@ -558,11 +558,17 @@ async function runGeminiProvider(
     if (signal.aborted) return;
     const result = await chat.sendMessageStream(nextInput);
     let responseText = "";
-    for await (const chunk of result.stream) responseText += chunk.text();
+    for await (const chunk of result.stream) {
+      const chunkText = chunk.text();
+      if (chunkText) {
+        responseText += chunkText;
+        emit(chunkText);
+      }
+    }
     const response = await result.response;
     const calls = response.functionCalls() || [];
     if (!calls.length) {
-      if (responseText) emit(responseText);
+      if (!responseText.trim()) throw new Error("Gemini returned an empty response.");
       return;
     }
 
