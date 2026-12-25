@@ -146,7 +146,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <BreadcrumbListJsonLd items={[{ name: "Home", url: SITE }, { name: "Listings", url: `${SITE}/listings` }]} />
-      {rows.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />}
+      {rows.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />}
       <Header />
       <ListingCompareDock />
       <main className="pt-20 bg-surface-secondary min-h-screen">
