@@ -10,6 +10,10 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci
+      SUPABASE_SERVICE_ROLE_KEY: ci
     steps:
       - name: Check out production branch
         uses: actions/checkout@v4
@@ -22,11 +26,11 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Upgrade supported framework and React patches
-        run: npm install next@15.5.31 eslint-config-next@15.5.31 react@latest react-dom@latest
+      - name: Upgrade patched framework and compatible React packages
+        run: npm install next@15.5.31 eslint-config-next@15.5.31 react@19.2.9 react-dom@19.2.9 vitest@5.1.2 jsdom@31.3.0 zod@4.6.7
 
       - name: Apply non-breaking dependency security fixes
-        run: npm audit fix || true
+        run: npm audit fix
 
       - name: Report remaining dependency advisories
         shell: bash
