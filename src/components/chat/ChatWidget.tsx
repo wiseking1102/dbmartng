@@ -106,41 +106,16 @@ export function ChatWidget() {
   }, [hasDashboardTabBar]);
 
   const [isOpen, setIsOpen] = useState(false);
-  const autoMinimizeTimerRef = useRef<number | null>(null);
-  const hasAutoOpenedRef = useRef(false);
-  const cancelAutoMinimize = useCallback(() => {
-    if (autoMinimizeTimerRef.current) {
-      window.clearTimeout(autoMinimizeTimerRef.current);
-      autoMinimizeTimerRef.current = null;
-    }
-  }, []);
+  const [isLauncherExpanded, setIsLauncherExpanded] = useState(true);
 
-  // Desktop keeps the full assistant available. On phones, show a short
-  // introduction once, then collapse to the compact launcher unless used.
+  // On mobile, briefly show the full launcher pill, then shrink it to the
+  // chat icon. The desktop launcher remains in its full pill form.
   useEffect(() => {
-    if (isMessagesPage || hasAutoOpenedRef.current) return;
-    hasAutoOpenedRef.current = true;
-
-    if (window.matchMedia("(min-width: 640px)").matches) {
-      setIsOpen(true);
-      return;
-    }
-
-    const openTimer = window.setTimeout(() => {
-      setIsOpen(true);
-      autoMinimizeTimerRef.current = window.setTimeout(() => {
-        setIsOpen(false);
-        autoMinimizeTimerRef.current = null;
-      }, 4500);
-    }, 900);
-
-    return () => {
-      window.clearTimeout(openTimer);
-      cancelAutoMinimize();
-    };
-  }, [isMessagesPage, cancelAutoMinimize]);
-
-  useEffect(() => () => cancelAutoMinimize(), [cancelAutoMinimize]);
+    const mobileQuery = window.matchMedia("(max-width: 639px)");
+    if (!mobileQuery.matches) return;
+    const timer = window.setTimeout(() => setIsLauncherExpanded(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const [liveUrl, setLiveUrl] = useState("");
   useEffect(() => {
@@ -373,8 +348,8 @@ export function ChatWidget() {
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.92 }}
             whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.025 }}
             whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
-            onClick={() => { cancelAutoMinimize(); setIsOpen(true); }}
-            className={`fixed ${hasDashboardTabBar ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-7" : "bottom-5 sm:bottom-7"} right-4 sm:right-7 z-[70] group flex items-center ${isVendorProfilePage ? "h-14 w-14 justify-center rounded-full border border-white/15 bg-brand-navy p-1" : "h-14 w-14 justify-center rounded-full border border-white/15 bg-brand-navy p-1 sm:h-auto sm:w-auto sm:justify-start sm:gap-3 sm:pl-2 sm:pr-5 sm:py-2"} text-white shadow-[0_14px_40px_rgba(9,25,48,0.28)] ring-1 ring-black/5 transition-all duration-300 hover:shadow-[0_18px_48px_rgba(9,25,48,0.36)]`}
+            onClick={() => setIsOpen(true)}
+            className={`fixed ${hasDashboardTabBar ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-7" : "bottom-5 sm:bottom-7"} right-4 sm:right-7 z-[70] group flex items-center ${isVendorProfilePage ? "h-14 w-14 justify-center rounded-full border border-white/15 bg-brand-navy p-1" : isLauncherExpanded ? "h-14 w-auto justify-start gap-3 rounded-full border border-white/15 bg-brand-navy py-2 pl-2 pr-5" : "h-14 w-14 justify-center rounded-full border border-white/15 bg-brand-navy p-1"} sm:h-auto sm:w-auto sm:justify-start sm:gap-3 sm:pl-2 sm:pr-5 sm:py-2 text-white shadow-[0_14px_40px_rgba(9,25,48,0.28)] ring-1 ring-black/5 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-[0_18px_48px_rgba(9,25,48,0.36)]`}
             aria-label="Open DBAssist support chat"
             aria-expanded={isOpen}
             aria-controls="dbassist-widget-panel"
@@ -384,11 +359,11 @@ export function ChatWidget() {
               {!isVendorProfilePage && <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-[2.5px] border-brand-navy bg-emerald-400" />}
             </span>
             {!isVendorProfilePage && <>
-              <span className="hidden sm:flex flex-col items-start leading-tight">
+              <span className={`${isLauncherExpanded ? "flex" : "hidden"} sm:flex flex-col items-start leading-tight`}>
                 <span className="text-[13px] font-semibold tracking-[-0.01em]">Chat with DBAssist</span>
                 <span className="mt-1 text-[10px] font-medium text-white/65">Here to help you shop smarter</span>
               </span>
-              <ArrowUpRight className="hidden sm:block ml-1 h-4 w-4 text-brand-gold/80 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              <ArrowUpRight className={`${isLauncherExpanded ? "block" : "hidden"} sm:block ml-1 h-4 w-4 text-brand-gold/80 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5`} />
             </>}
           </motion.button>
         )}
@@ -418,9 +393,6 @@ export function ChatWidget() {
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.9 }}
               transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 390, damping: 34, mass: 0.82 }}
               style={{ transformOrigin: "bottom right" }}
-              onPointerDownCapture={cancelAutoMinimize}
-              onKeyDownCapture={cancelAutoMinimize}
-              onFocusCapture={cancelAutoMinimize}
               className="fixed inset-x-0 bottom-0 z-[70] flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-[#fbfcfe] font-sans text-[14px] antialiased shadow-[0_28px_90px_rgba(8,22,43,0.28)] ring-1 ring-slate-900/10 sm:inset-x-auto sm:bottom-7 sm:right-7 sm:h-[min(790px,calc(100dvh-3.5rem))] sm:max-h-[calc(100dvh-3.5rem)] sm:w-[min(460px,calc(100vw-3.5rem))] sm:rounded-[28px]"
             >
               {/* Brand header */}
