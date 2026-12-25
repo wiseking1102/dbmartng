@@ -234,6 +234,7 @@ async function searchListings(args: Record<string, unknown>): Promise<string> {
     }
     return "PRODUCT_NOT_FOUND: I could not find an approved public listing for “" + term + "”, and no relevant verified public vendor profile was found. This only describes DBMart's current public catalogue. Offer a broader keyword, category or location search, or browse https://dbmart.ng/listings.";
   }
+  return "Matching approved DBMart listings:\n\n" + matches.map((item: any) => {
     const vendor = item.vendor_profiles || {};
     const price = item.price == null ? "Price not listed" : "₦" + Number(item.price).toLocaleString("en-NG") + (item.price_period ? " / " + item.price_period : "");
     const place = [vendor.city, vendor.state].filter(Boolean).join(", ");
