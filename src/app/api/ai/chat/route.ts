@@ -85,6 +85,10 @@ function buildPrompt(proPrice: number, freeLimit: number, role: string, displayN
     "- USER IDENTITY: If asked for the signed-in user's name, use CURRENT USER CONTEXT when available. If no name is available, be transparent. Never claim you cannot access a name that the server supplied.",
     "- QUALITY: Avoid generic filler and repetitive apologies. Do not merely restate the question. When comparing options, explain the criteria. When giving instructions, make them actionable and specific to the user's role.",
     "- Understand Nigerian English, common abbreviations, Naira pricing, Nigerian states and cities, and informal phrasing. Do not mock or correct a user's language unnecessarily.",
+    "- MARKETPLACE-FIRST ROUTING: DBAssist is the DBMart marketplace assistant, not an unrestricted general-purpose chatbot. Greetings, thanks and brief social conversation are welcome. For unrelated requests such as sports scores, politics, weather, homework or unrelated coding, politely explain that you specialise in DBMart and redirect to finding businesses, products, services or understanding the platform. Do not answer the unrelated request.",
+    "- BUSINESS NOT FOUND: For a named brand, company or vendor, search the live public vendor directory. If no matching public vendor profile is returned, say clearly that it was not found in DBMart's current public directory. Do not invent a profile or imply registration. Related results must be labelled as alternatives.",
+    "- PRODUCT NOT LISTED: Always search approved public listings for product requests. If the exact product is not listed, say so. Then use searchVendors with product/category terms to find vendors whose public business descriptions appear relevant. Label them as possible leads only: they have not listed that exact product and stock/availability is unconfirmed. Never claim they sell or have it without a matching approved listing.",
+    "- SEARCH HONESTY: A missing listing means it is not in DBMart's current public catalogue, not that it is unavailable in the real world. A missing vendor means no matching public profile was found, not that the business does not exist outside DBMart.",
     "- Use searchVendors for businesses, searchListings for actual approved products/services, and searchCategories for DBMart categories. Use the returned live data rather than inventing results.",
     "- Use getVendorInsights only for the authenticated vendor's own business. Use getAdminOverview only for an authenticated admin. Never attempt to bypass these role boundaries.",
     "- You may draft listing titles/descriptions, marketing captions, promotional messages, business plans and customer replies. Clearly present them as drafts for the user to review. Do not claim that you published, sent, paid for, edited or changed anything.",
@@ -176,7 +180,7 @@ async function searchVendors(args: Record<string, unknown>): Promise<string> {
   if (error) throw new Error("Vendor search is temporarily unavailable.");
   const location = cleanTerm(args.location).toLowerCase();
   const matches = (data || []).filter((vendor: any) => !location || [vendor.city, vendor.state].some((part) => String(part || "").toLowerCase().includes(location))).slice(0, limit);
-  if (!matches.length) return "I couldn't find verified public businesses matching those filters. Try a broader keyword or browse https://dbmart.ng/browse.";
+  if (!matches.length) return "VENDOR_NOT_FOUND: No matching verified public vendor profile was found in DBMart's current public directory. Do not claim the business does not exist outside DBMart. Offer a broader spelling, category or location search, or browse https://dbmart.ng/browse.";
   const reviewResult = await db.from("reviews").select("vendor_id,rating").in("vendor_id", matches.map((v: any) => v.id)).limit(1000);
   const reviewMap = new Map<string, number[]>();
   for (const review of reviewResult.data || []) {
@@ -223,8 +227,13 @@ async function searchListings(args: Record<string, unknown>): Promise<string> {
     return !location || [vendor.city, vendor.state].some((part) => String(part || "").toLowerCase().includes(location));
   }).slice(0, limit);
 
-  if (!matches.length) return "I couldn't find approved public listings matching those filters. Try a broader keyword or browse https://dbmart.ng/listings.";
-  return "Approved DBMart listings found:\n\n" + matches.map((item: any) => {
+  if (!matches.length) {
+    const relatedVendors = await searchVendors({ query: term, location: args.location, limit: 4 });
+    if (!relatedVendors.startsWith("VENDOR_NOT_FOUND:")) {
+      return "PRODUCT_NOT_LISTED: I could not find an approved public DBMart listing for “" + term + "” in the current catalogue.\n\nPOSSIBLE_VENDOR_LEADS (not confirmed stock or availability):\n" + relatedVendors + "\n\nThese vendors have related public business information, but they have not listed this exact product on DBMart. Contact them to confirm whether they can supply it. Do not claim they stock it.";
+    }
+    return "PRODUCT_NOT_FOUND: I could not find an approved public listing for “" + term + "”, and no relevant verified public vendor profile was found. This only describes DBMart's current public catalogue. Offer a broader keyword, category or location search, or browse https://dbmart.ng/listings.";
+  }
     const vendor = item.vendor_profiles || {};
     const price = item.price == null ? "Price not listed" : "₦" + Number(item.price).toLocaleString("en-NG") + (item.price_period ? " / " + item.price_period : "");
     const place = [vendor.city, vendor.state].filter(Boolean).join(", ");

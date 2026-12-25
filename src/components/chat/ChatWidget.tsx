@@ -247,7 +247,7 @@ export function ChatWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className={`fixed ${hasDashboardTabBar ? "bottom-[calc(7.5rem+env(safe-area-inset-bottom))] md:bottom-24 max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))]" : "bottom-24 max-h-[80vh]"} right-4 sm:right-6 z-[70] w-[min(360px,calc(100vw-2rem))] sm:w-[400px] h-[560px] bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col`}
+            className={`fixed ${hasDashboardTabBar ? "bottom-[calc(7.5rem+env(safe-area-inset-bottom))] md:bottom-24 max-h-[calc(100dvh-7rem-env(safe-area-inset-bottom))]" : "bottom-0 sm:bottom-24 max-h-[100dvh] sm:max-h-[min(720px,calc(100dvh-7rem))]"} inset-x-0 sm:inset-x-auto sm:right-6 z-[70] w-full sm:w-[min(440px,calc(100vw-3rem))] h-[min(760px,100dvh)] sm:h-[min(720px,calc(100dvh-7rem))] bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-gray-100 overflow-hidden flex flex-col`}
           >
             {/* ─── Header with Tab Navigation ─── */}
             <div className="bg-gradient-to-r from-brand-navy to-brand-navy-dark text-white shrink-0">
@@ -325,7 +325,7 @@ export function ChatWidget() {
               /* ═══ AI ASSISTANT ═══ */
               <>
                 {/* Messages */}
-                <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-gray-50/50">
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-5 space-y-5 bg-gradient-to-b from-slate-50 to-white">
                   {messages.map((msg) => (
                     <div
                       key={msg.id}
@@ -347,7 +347,7 @@ export function ChatWidget() {
                         )}
                       </div>
                       <div
-                        className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
+                        className={`max-w-[88%] px-4 py-3 rounded-2xl text-[13px] sm:text-sm leading-6 break-words shadow-sm ${
                           msg.role === "user"
                             ? "bg-brand-navy text-white rounded-tr-md"
                             : "bg-white border border-gray-100 shadow-sm rounded-tl-md"
@@ -413,14 +413,14 @@ export function ChatWidget() {
                 </div>
 
                 {/* Input */}
-                <div className="shrink-0 border-t border-gray-100 p-4 bg-white">
+                <div className="shrink-0 border-t border-gray-100 p-3.5 sm:p-4 bg-white pb-[calc(0.875rem+env(safe-area-inset-bottom))]">
                   <form onSubmit={handleSubmit} className="flex gap-2">
                     <input
                       ref={inputRef}
                       type="text"
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
-                      placeholder="Ask me anything..."
+                      placeholder="Find a business, product or ask about DBMart..."
                       disabled={isLoading}
                       className="flex-1 h-11 px-4 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-gold focus:border-transparent disabled:opacity-50"
                     />
