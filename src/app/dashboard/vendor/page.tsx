@@ -25,6 +25,8 @@ import {
 
 interface VendorStats {
   completeness?: { percent: number; missing: string[] };
+  slug?: string;
+  reviewsCount?: number;
   profileViews: number;
   listingViews: number;
   totalListings: number;
@@ -110,7 +112,7 @@ export default function VendorDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [user, role, loading]);
+  }, [user, role, loading, router]);
 
   /*
    * Do not render vendor content while the user's role
@@ -150,7 +152,7 @@ export default function VendorDashboardPage() {
       description: "Read and reply to buyers",
       icon: MessageSquare,
       href: "/dashboard/vendor/reviews",
-      count: 0,
+      count: stats?.reviewsCount ?? 0,
     },
     {
       title: "Analytics",
@@ -198,7 +200,7 @@ export default function VendorDashboardPage() {
                   </Button>
                 </Link>
 
-                <Link href="/">
+                <Link href={stats?.slug ? `/vendors/${stats.slug}` : "/dashboard/vendor/settings"}>
                   <Button variant="outline" size="sm">
                     <Store className="h-4 w-4" />
                     View Public Profile
@@ -298,7 +300,7 @@ export default function VendorDashboardPage() {
                 </div>
               </div>
 
-              {/* Active Listings */}
+              {/* Total Listings */}
               <div className="glass rounded-2xl p-6">
                 <div className="flex items-center justify-between mb-4">
                   <Package className="h-5 w-5 text-brand-gold" />
@@ -309,7 +311,7 @@ export default function VendorDashboardPage() {
                 </div>
 
                 <div className="text-sm text-gray-500">
-                  Active Listings
+                  Total Listings
                 </div>
               </div>
 

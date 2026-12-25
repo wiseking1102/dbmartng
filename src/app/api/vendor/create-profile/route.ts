@@ -9,9 +9,8 @@ const UUID_RE =
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-function normalizePhone(phone: string | null | undefined): string {
-  if (!phone) return "";
-
+function normalizePhone(phone: unknown): string {
+  if (typeof phone !== "string") return "";
   return phone.replace(/[^\d+]/g, "").trim();
 }
 
@@ -22,6 +21,36 @@ function isValidUrl(value: string): boolean {
     return url.protocol === "http:" || url.protocol === "https:";
   } catch {
     return false;
+  }
+}
+
+export async function GET(request: Request) {
+  try {
+    const authUser = await getBearerUser(request);
+    if (!authUser) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+
+    const adminClient = createAdminClient();
+    const { data, error } = await adminClient
+      .from("vendor_profiles")
+      .select("*")
+      .eq("user_id", authUser.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Vendor profile fetch error:", error);
+      return NextResponse.json({ error: "Failed to load vendor profile." }, { status: 500 });
+    }
+
+    if (!data) {
+      return NextResponse.json({ error: "Vendor profile not found." }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, data });
+  } catch (error) {
+    console.error("Vendor profile fetch error:", error);
+    return NextResponse.json({ error: "Internal server error." }, { status: 500 });
   }
 }
 
@@ -392,24 +421,31 @@ export async function POST(request: Request) {
       );
     }
 
-    // Tell admins there is a new vendor to verify, and confirm receipt to the vendor.
-    await notifyAdmins({
-      type: "vendor_pending",
-      title: "New vendor waiting for verification",
-      subtitle: `${cleanBusinessName} just registered`,
-      body: `${cleanBusinessName} (${cleanCity}, ${cleanState}) registered as a vendor. Review their details and approve or reject the application.`,
-      url: "/dashboard/admin/vendors",
-      ctaLabel: "Review vendor",
-    });
-    await notify({
-      userId,
-      type: "vendor_received",
-      title: "We received your business application",
-      subtitle: "Our team is reviewing it",
-      body: `Thanks for registering ${cleanBusinessName} on DBMart. Our team will verify your details and email you once you're approved, usually within 24 hours.`,
-      url: "/dashboard/vendor",
-      ctaLabel: "Open dashboard",
-    });
+    // Notifications are best-effort and independent: one delivery failure must not suppress the other.
+    const notificationResults = await Promise.allSettled([
+      notifyAdmins({
+        type: "vendor_pending",
+        title: "New vendor waiting for verification",
+        subtitle: `${cleanBusinessName} just registered`,
+        body: `${cleanBusinessName} (${cleanCity}, ${cleanState}) registered as a vendor. Review their details and approve or reject the application.`,
+        url: "/dashboard/admin/vendors",
+        ctaLabel: "Review vendor",
+      }),
+      notify({
+        userId,
+        type: "vendor_received",
+        title: "We received your business application",
+        subtitle: "Our team is reviewing it",
+        body: `Thanks for registering ${cleanBusinessName} on DBMart. Our team will verify your details and email you once you're approved, usually within 24 hours.`,
+        url: "/dashboard/vendor",
+        ctaLabel: "Open dashboard",
+      }),
+    ]);
+    for (const result of notificationResults) {
+      if (result.status === "rejected") {
+        console.error("Vendor profile notification error:", result.reason);
+      }
+    }
 
     /*
      * ------------------------------------------------------------

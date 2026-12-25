@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { authenticateAdmin } from "@/lib/auth/admin-auth";
+import { authenticateFullAdmin } from "@/lib/auth/admin-auth";
 
 // GET /api/admin/alerts — Fetch system alerts (admin/sub_admin only)
 export async function GET(request: Request) {
@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     const status = searchParams.get("status"); // "open" | "resolved" | "all"
     const limit = parseInt(searchParams.get("limit") || "100");
 
-    if (!(await authenticateAdmin(request))) {
+    if (!(await authenticateFullAdmin(request))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -65,7 +65,7 @@ export async function PATCH(request: Request) {
       );
     }
 
-    if (!(await authenticateAdmin(request))) {
+    if (!(await authenticateFullAdmin(request))) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

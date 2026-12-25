@@ -160,13 +160,13 @@ export default function AdminAdsPage() {
   }, [user, activeTab, statusFilter]);
 
   useEffect(() => {
-    if (!loading && (!user || role !== "admin")) {
+    if (!loading && (!user || (role !== "admin" && role !== "sub_admin"))) {
       router.push("/auth");
     }
   }, [user, role, loading, router]);
 
   useEffect(() => {
-    if (user && role === "admin") {
+    if (user && (role === "admin" || role === "sub_admin")) {
       fetchData();
     }
   }, [user, role, fetchData]);

@@ -1,14 +1,21 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { consumeRateLimit } from "@/lib/rate-limit";
 
 // GET /api/notifications?userId=xxx&limit=50 — Fetch user notifications
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const userId = searchParams.get("userId");
-    const limit = parseInt(searchParams.get("limit") || "50");
+    const rawLimit = searchParams.get("limit");
+    const parsedLimit = rawLimit === null ? 50 : Number(rawLimit);
     const unreadOnly = searchParams.get("unreadOnly") === "true";
+
+    if (!Number.isInteger(parsedLimit) || parsedLimit < 1) {
+      return NextResponse.json({ error: "limit must be a positive whole number" }, { status: 400 });
+    }
+    const limit = Math.min(parsedLimit, 100);
 
     if (!userId) {
       return NextResponse.json(
@@ -28,6 +35,10 @@ export async function GET(request: Request) {
         { error: "Unauthorized" },
         { status: 401 }
       );
+    }
+
+    if (!(await consumeRateLimit(user.id, "notifications_read", 120, 60))) {
+      return NextResponse.json({ error: "Too many notification requests. Try again shortly." }, { status: 429 });
     }
 
     const adminClient = createAdminClient();
@@ -63,12 +74,18 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/notifications — Create a notification (for system-generated events)
-// PUT /api/notifications — Mark notifications as read
+// PUT /api/notifications — Mark the authenticated user's notifications as read.
 export async function PUT(request: Request) {
   try {
-    const body = await request.json();
-    const { userId, notificationId, markAll } = body;
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "A valid JSON request body is required" }, { status: 400 });
+    }
+    const { userId, notificationId, markAll } = body as {
+      userId?: unknown;
+      notificationId?: unknown;
+      markAll?: unknown;
+    };
 
     if (!userId) {
       return NextResponse.json(
@@ -90,6 +107,10 @@ export async function PUT(request: Request) {
       );
     }
 
+    if (!(await consumeRateLimit(user.id, "notifications_update", 60, 60))) {
+      return NextResponse.json({ error: "Too many notification updates. Try again shortly." }, { status: 429 });
+    }
+
     const adminClient = createAdminClient();
 
     const updateData = {
@@ -100,10 +121,10 @@ export async function PUT(request: Request) {
       .from("notifications")
       .update(updateData as never);
 
-    if (markAll) {
+    if (markAll === true) {
       query = query.eq("user_id", userId).is("read_at", null);
-    } else if (notificationId) {
-      query = query.eq("id", notificationId).eq("user_id", userId);
+    } else if (typeof notificationId === "string" && notificationId.trim()) {
+      query = query.eq("id", notificationId.trim()).eq("user_id", userId);
     } else {
       return NextResponse.json(
         { error: "notificationId or markAll is required" },

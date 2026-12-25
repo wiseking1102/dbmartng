@@ -17,14 +17,18 @@ import { consumeRateLimit, getClientIp } from "@/lib/rate-limit";
  * vendor can never activate a campaign themselves — pending is the
  * only vendor-writable status, publication is admin-only.
  */
-type CampaignStatus = "active" | "paused" | "ended" | "pending";
+type CampaignStatus = "active" | "paused" | "ended" | "pending" | "rejected";
 
 function mapStatus(
   status: string,
   endsAt: string | null,
   startsAt: string | null
 ): CampaignStatus {
-  if (status === "pending" || status === "rejected") {
+  if (status === "rejected") {
+    return "rejected";
+  }
+
+  if (status === "pending") {
     return "pending";
   }
 
@@ -146,6 +150,7 @@ export async function GET(request: Request) {
       return {
         id: ad.id,
         type: ({ listing: "featured", account: "sponsored", bundle: "banner" } as Record<string, string>)[ad.target_type] ?? "featured",
+        status,
         start_date: ad.starts_at || ad.created_at,
         end_date: ad.ends_at,
         /* Impressions/clicks come from platform analytics when an
@@ -169,8 +174,8 @@ export async function GET(request: Request) {
 
 
 export async function POST(request: Request) {
-  const PROMO_PRICES = await getPromoPrices();
   try {
+    const PROMO_PRICES = await getPromoPrices();
     const supabase = await createServerSupabaseClient();
 
     const {
@@ -214,10 +219,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const body = (await request.json().catch(() => ({}))) as {
-      type?: unknown;
-      listingId?: unknown;
-    };
+    const rawBody = await request.json().catch(() => null);
+    const body = rawBody && typeof rawBody === "object" && !Array.isArray(rawBody)
+      ? rawBody as { type?: unknown; listingId?: unknown }
+      : {};
 
     const promoType =
       typeof body.type === "string" &&
@@ -264,16 +269,23 @@ export async function POST(request: Request) {
 
       const { data: listingRow } = await admin
         .from("listings")
-        .select("id, vendor_id")
+        .select("id, vendor_id, status")
         .eq("id", body.listingId.trim())
         .maybeSingle();
 
-      const listing = (listingRow as { id: string; vendor_id: string } | null);
+      const listing = (listingRow as { id: string; vendor_id: string; status: string } | null);
 
       if (!listing || listing.vendor_id !== vendor.id) {
         return NextResponse.json(
           { error: "That listing was not found in your account." },
           { status: 404 }
+        );
+      }
+
+      if (listing.status !== "approved") {
+        return NextResponse.json(
+          { error: "Only approved listings can be promoted." },
+          { status: 400 }
         );
       }
 

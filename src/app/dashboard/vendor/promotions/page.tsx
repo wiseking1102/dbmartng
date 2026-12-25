@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import StaggerEntrance from "@/components/animations/StaggerEntrance";
+import { createClient } from "@/lib/supabase/client";
 import {
   Megaphone,
   ChevronLeft,
@@ -15,9 +16,6 @@ import {
   Zap,
   Image as ImageIcon,
   TrendingUp,
-  Eye,
-  MousePointer,
-  Clock,
   CheckCircle,
   ArrowRight,
   Sparkles,
@@ -27,9 +25,9 @@ import {
 interface Campaign {
   id: string;
   type: "featured" | "sponsored" | "banner";
-  status: "active" | "paused" | "ended" | "pending";
+  status: "active" | "paused" | "ended" | "pending" | "rejected";
   start_date: string;
-  end_date: string;
+  end_date: string | null;
   impressions: number;
   clicks: number;
   spent: number;
@@ -49,9 +47,10 @@ const PROMOTION_OPTIONS = [
       "Top placement in search results",
       "Gold 'Featured' badge on profile",
       "Priority in category listings",
-      "Average 3x more profile views",
+      "More prominent placement in relevant search results",
     ],
-    color: "brand-gold",
+    iconBgClass: "bg-brand-gold/10",
+    iconColorClass: "text-brand-gold",
     popular: true,
   },
   {
@@ -66,9 +65,10 @@ const PROMOTION_OPTIONS = [
       "Homepage sponsored section",
       "Related vendors sidebar",
       "Category page highlights",
-      "Average 5x more impressions",
+      "Additional placement across relevant platform sections",
     ],
-    color: "brand-navy",
+    iconBgClass: "bg-brand-navy/5",
+    iconColorClass: "text-brand-navy",
     popular: false,
   },
   {
@@ -81,11 +81,12 @@ const PROMOTION_OPTIONS = [
     period: "/week",
     features: [
       "Full-width banner on browse pages",
-      "Custom image/creative support",
+      "Upload your own banner creative",
       "Click-through to your profile",
       "Highest visibility placement",
     ],
-    color: "brand-gold",
+    iconBgClass: "bg-brand-gold/10",
+    iconColorClass: "text-brand-gold",
     popular: false,
   },
 ];
@@ -110,6 +111,10 @@ const STATUS_CONFIG: Record<
     label: "Pending Review",
     color: "text-accent-info bg-accent-info/10 border-accent-info/20",
   },
+  rejected: {
+    label: "Rejected",
+    color: "text-accent-error bg-accent-error/10 border-accent-error/20",
+  },
 };
 
 export default function VendorPromotionsPage() {
@@ -118,6 +123,14 @@ export default function VendorPromotionsPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [prices, setPrices] = useState<Record<string, number>>({});
+  const [selectedPromo, setSelectedPromo] = useState<Campaign["type"] | null>(null);
+  const [vendorListings, setVendorListings] = useState<{ id: string; title: string }[]>([]);
+  const [selectedListingId, setSelectedListingId] = useState("");
+  const [loadingListings, setLoadingListings] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [actionSuccess, setActionSuccess] = useState("");
+  const [pageError, setPageError] = useState("");
   useEffect(() => {
     fetch("/api/public-config", { cache: "no-store" })
       .then((r) => r.json())
@@ -135,11 +148,13 @@ export default function VendorPromotionsPage() {
     if (!user) return;
     setLoading(true);
     try {
-      const response = await fetch("/api/vendor/promotions");
-      const data = await response.json();
-      setCampaigns(data.data || []);
-    } catch {
-      // Silently handle — empty state will show
+      const response = await fetch("/api/vendor/promotions", { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || "Could not load campaigns.");
+      setCampaigns(Array.isArray(data.data) ? data.data : []);
+      setPageError("");
+    } catch (error) {
+      setPageError(error instanceof Error ? error.message : "Could not load campaigns.");
     } finally {
       setLoading(false);
     }
@@ -149,9 +164,65 @@ export default function VendorPromotionsPage() {
     if (user) fetchCampaigns();
   }, [user, fetchCampaigns]);
 
+  const openPromotion = async (type: Campaign["type"]) => {
+    setSelectedPromo(type);
+    setSelectedListingId("");
+    setActionError("");
+    setActionSuccess("");
+    if (type === "sponsored") return;
+
+    setLoadingListings(true);
+    try {
+      const { data: { session } } = await createClient().auth.getSession();
+      if (!session?.access_token) throw new Error("Your session has expired. Sign in again.");
+      const response = await fetch("/api/vendor/listings", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: "no-store",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error || "Could not load your listings.");
+      const approved = (Array.isArray(result.data) ? result.data : [])
+        .filter((listing: { id?: string; title?: string; status?: string }) => listing.status === "approved" && listing.id && listing.title)
+        .map((listing: { id: string; title: string }) => ({ id: listing.id, title: listing.title }));
+      setVendorListings(approved);
+      if (!approved.length) setActionError("You need at least one approved listing before requesting this promotion.");
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not load your listings.");
+    } finally {
+      setLoadingListings(false);
+    }
+  };
+
+  const submitPromotion = async () => {
+    if (!selectedPromo) return;
+    if (selectedPromo !== "sponsored" && !selectedListingId) {
+      setActionError("Choose an approved listing first.");
+      return;
+    }
+
+    setSubmitting(true);
+    setActionError("");
+    try {
+      const response = await fetch("/api/vendor/promotions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: selectedPromo, ...(selectedListingId ? { listingId: selectedListingId } : {}) }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error || "Could not submit your promotion request.");
+      setActionSuccess(result?.message || "Promotion request submitted for review.");
+      setSelectedPromo(null);
+      setSelectedListingId("");
+      await fetchCampaigns();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not submit your promotion request.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const activeCampaigns = campaigns.filter((c) => c.status === "active");
-  const totalImpressions = campaigns.reduce((sum, c) => sum + c.impressions, 0);
-  const totalClicks = campaigns.reduce((sum, c) => sum + c.clicks, 0);
+  const totalPromotionSpend = campaigns.reduce((sum, campaign) => sum + campaign.spent, 0);
 
   if (authLoading) {
     return (
@@ -190,6 +261,9 @@ export default function VendorPromotionsPage() {
             </div>
           </div>
 
+          {pageError && <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{pageError}</p>}
+          {actionSuccess && <p role="status" className="mb-5 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">{actionSuccess}</p>}
+
           {/* Stats */}
           <div className="grid sm:grid-cols-3 gap-4 mb-8">
             <div className="glass rounded-2xl p-6">
@@ -206,24 +280,24 @@ export default function VendorPromotionsPage() {
             <div className="glass rounded-2xl p-6">
               <div className="flex items-center justify-between mb-3">
                 <div className="w-12 h-12 rounded-xl bg-brand-navy/5 flex items-center justify-center">
-                  <Eye className="h-6 w-6 text-brand-navy" />
+                  <Calendar className="h-6 w-6 text-brand-navy" />
                 </div>
               </div>
               <div className="text-2xl font-bold text-brand-navy">
-                {totalImpressions.toLocaleString()}
+                {campaigns.length}
               </div>
-              <div className="text-sm text-gray-500">Total Impressions</div>
+              <div className="text-sm text-gray-500">Total Requests</div>
             </div>
             <div className="glass rounded-2xl p-6">
               <div className="flex items-center justify-between mb-3">
                 <div className="w-12 h-12 rounded-xl bg-brand-gold/10 flex items-center justify-center">
-                  <MousePointer className="h-6 w-6 text-brand-gold" />
+                  <TrendingUp className="h-6 w-6 text-brand-gold" />
                 </div>
               </div>
               <div className="text-2xl font-bold text-brand-navy">
-                {totalClicks.toLocaleString()}
+                ₦{totalPromotionSpend.toLocaleString()}
               </div>
-              <div className="text-sm text-gray-500">Total Clicks</div>
+              <div className="text-sm text-gray-500">Promotion Request Value</div>
             </div>
           </div>
 
@@ -247,9 +321,9 @@ export default function VendorPromotionsPage() {
                     </div>
                   )}
                   <div
-                    className={`w-12 h-12 rounded-xl bg-${promo.color}/10 flex items-center justify-center mb-4`}
+                    className={`w-12 h-12 rounded-xl ${promo.iconBgClass} flex items-center justify-center mb-4`}
                   >
-                    <promo.icon className={`h-6 w-6 text-${promo.color}`} />
+                    <promo.icon className={`h-6 w-6 ${promo.iconColorClass}`} />
                   </div>
                   <h3 className="font-bold text-brand-navy text-lg mb-1">
                     {promo.title}
@@ -278,6 +352,7 @@ export default function VendorPromotionsPage() {
                     variant={promo.popular ? "gold" : "outline"}
                     size="md"
                     className="w-full"
+                    onClick={() => void openPromotion(promo.type)}
                   >
                     Get Started
                     <ArrowRight className="h-4 w-4" />
@@ -286,6 +361,36 @@ export default function VendorPromotionsPage() {
               ))}
             </div>
           </div>
+
+          {selectedPromo && (
+            <div className="mb-8 rounded-2xl border border-brand-gold/30 bg-white p-6 shadow-lg" role="dialog" aria-modal="true" aria-labelledby="promotion-request-title">
+              <div className="mb-4 flex items-start justify-between gap-4">
+                <div>
+                  <h2 id="promotion-request-title" className="text-lg font-bold text-brand-navy">Request {PROMOTION_OPTIONS.find((item) => item.type === selectedPromo)?.title}</h2>
+                  <p className="mt-1 text-sm text-gray-500">Your request will be sent to DBMart for review. It will not go live until approved.</p>
+                </div>
+                <button type="button" onClick={() => setSelectedPromo(null)} className="rounded-lg px-3 py-1 text-sm text-gray-500 hover:bg-gray-100">Close</button>
+              </div>
+              {selectedPromo !== "sponsored" && (
+                <div className="mb-4">
+                  <label htmlFor="promotion-listing" className="mb-2 block text-sm font-semibold text-brand-navy">Choose an approved listing</label>
+                  {loadingListings ? (
+                    <p className="flex items-center gap-2 text-sm text-gray-500"><Loader2 className="h-4 w-4 animate-spin" /> Loading your approved listings…</p>
+                  ) : (
+                    <select id="promotion-listing" value={selectedListingId} onChange={(event) => setSelectedListingId(event.target.value)} className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm" disabled={!vendorListings.length}>
+                      <option value="">Select a listing</option>
+                      {vendorListings.map((listing) => <option key={listing.id} value={listing.id}>{listing.title}</option>)}
+                    </select>
+                  )}
+                </div>
+              )}
+              {actionError && <p role="alert" className="mb-4 text-sm text-red-700">{actionError}</p>}
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button type="button" variant="outline" onClick={() => setSelectedPromo(null)}>Cancel</Button>
+                <Button type="button" variant="gold" loading={submitting} disabled={loadingListings || (selectedPromo !== "sponsored" && (!selectedListingId || !vendorListings.length))} onClick={() => void submitPromotion()}>Submit request</Button>
+              </div>
+            </div>
+          )}
 
           {/* Active Campaigns */}
           <div>
@@ -312,7 +417,7 @@ export default function VendorPromotionsPage() {
             ) : (
               <div className="space-y-4">
                 {campaigns.map((campaign) => {
-                  const statusConfig = STATUS_CONFIG[campaign.status];
+                  const statusConfig = STATUS_CONFIG[campaign.status] || STATUS_CONFIG.ended;
                   const promoOption = PROMOTION_OPTIONS.find(
                     (p) => p.type === campaign.type
                   );
@@ -340,9 +445,9 @@ export default function VendorPromotionsPage() {
                                     campaign.start_date
                                   ).toLocaleDateString()}{" "}
                                   –{" "}
-                                  {new Date(
-                                    campaign.end_date
-                                  ).toLocaleDateString()}
+                                  {campaign.end_date
+                                    ? new Date(campaign.end_date).toLocaleDateString()
+                                    : "Schedule pending"}
                                 </span>
                               </div>
                             </div>
@@ -353,37 +458,14 @@ export default function VendorPromotionsPage() {
                             </span>
                           </div>
 
-                          <div className="flex flex-wrap gap-6 mt-4 text-sm">
+                          <div className="mt-4 flex flex-wrap gap-6 text-sm">
                             <div>
-                              <span className="text-gray-400">Impressions</span>
-                              <p className="font-semibold text-brand-navy">
-                                {campaign.impressions.toLocaleString()}
-                              </p>
+                              <span className="text-gray-400">Promotion request value</span>
+                              <p className="font-semibold text-brand-gold">₦{campaign.spent.toLocaleString()}</p>
                             </div>
                             <div>
-                              <span className="text-gray-400">Clicks</span>
-                              <p className="font-semibold text-brand-navy">
-                                {campaign.clicks.toLocaleString()}
-                              </p>
-                            </div>
-                            <div>
-                              <span className="text-gray-400">CTR</span>
-                              <p className="font-semibold text-brand-navy">
-                                {campaign.impressions > 0
-                                  ? (
-                                      (campaign.clicks / campaign.impressions) *
-                                      100
-                                    ).toFixed(1)
-                                  : "0.0"}
-                                %
-                              </p>
-                            </div>
-                            <div>
-                              <span className="text-gray-400">Spent</span>
-                              <p className="font-semibold text-brand-gold">
-                                ₦{campaign.spent.toLocaleString()} / ₦
-                                {campaign.budget.toLocaleString()}
-                              </p>
+                              <span className="text-gray-400">Performance data</span>
+                              <p className="font-medium text-gray-600">Not tracked yet</p>
                             </div>
                           </div>
                         </div>

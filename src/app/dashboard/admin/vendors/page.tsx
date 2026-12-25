@@ -72,6 +72,13 @@ export default function AdminVendorsPage() {
   const [loadingVendors, setLoadingVendors] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("pending");
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get("q");
+    if (query?.trim()) {
+      setSearchQuery(query.trim());
+      setStatusFilter("all");
+    }
+  }, []);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showRejectModal, setShowRejectModal] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
@@ -96,13 +103,13 @@ export default function AdminVendorsPage() {
   }, [user, statusFilter]);
 
   useEffect(() => {
-    if (!loading && (!user || role !== "admin")) {
+    if (!loading && (!user || (role !== "admin" && role !== "sub_admin"))) {
       router.push("/auth");
     }
   }, [user, role, loading, router]);
 
   useEffect(() => {
-    if (user && role === "admin") {
+    if (user && (role === "admin" || role === "sub_admin")) {
       fetchVendors();
     }
   }, [user, role, fetchVendors]);

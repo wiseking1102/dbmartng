@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { authenticateAdmin } from "@/lib/auth/admin-auth";
+import { authenticateFullAdmin } from "@/lib/auth/admin-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { layout, esc, sendBulkEmails } from "@/lib/email";
 
 export const maxDuration = 60;
 
 async function requireFullAdmin(request: Request) {
-  const admin = await authenticateAdmin(request);
+  const admin = await authenticateFullAdmin(request);
   if (!admin) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   if (admin.role !== "admin") return { error: NextResponse.json({ error: "Only full admins can message vendors" }, { status: 403 }) };
   return { admin };
@@ -15,7 +15,7 @@ async function requireFullAdmin(request: Request) {
 // GET /api/admin/broadcast?q=name — find vendors to message; no q returns the audience size.
 export async function GET(request: Request) {
   const auth = await requireFullAdmin(request);
-  if (auth.error) return auth.error;
+  if ("error" in auth) return auth.error;
   const db = createAdminClient() as any;
   const q = (new URL(request.url).searchParams.get("q") || "").trim().replace(/[%,()]/g, " ").slice(0, 60);
 
@@ -42,8 +42,8 @@ export async function GET(request: Request) {
 // POST /api/admin/broadcast { audience: "all" | "vendor", vendorId?, subject, message, sendEmail, sendInApp }
 export async function POST(request: Request) {
   const auth = await requireFullAdmin(request);
-  if (auth.error) return auth.error;
-  const admin = auth.admin!;
+  if ("error" in auth) return auth.error;
+  const admin = auth.admin;
   const body = await request.json().catch(() => null);
 
   const subject = String(body?.subject ?? "").trim().slice(0, 150);

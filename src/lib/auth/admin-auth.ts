@@ -39,6 +39,17 @@ export async function authenticateAdmin(
       return null;
     }
 
+    if (role === "sub_admin") {
+      const { data: activeStaff, error: staffError } = await supabase
+        .from("sub_admins")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (staffError || !activeStaff) return null;
+    }
+
     if (requiredPermission && role !== "admin") {
       const { data: permitted } = await supabase
         .from("sub_admin_permissions")
@@ -69,4 +80,10 @@ export async function authenticateAdmin(
     console.error("Admin authentication error:", error);
     return null;
   }
+}
+
+/** Full-admin gate for sensitive platform-wide controls. */
+export async function authenticateFullAdmin(request: Request): Promise<AdminUser | null> {
+  const admin = await authenticateAdmin(request);
+  return admin?.role === "admin" ? admin : null;
 }

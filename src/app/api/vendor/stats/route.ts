@@ -59,13 +59,18 @@ export async function GET(request: Request) {
       );
     }
 
-    const { data: vendorData } = await admin
+    const { data: vendorData, error: vendorError } = await admin
       .from("vendor_profiles")
       .select(
         "*"
       )
       .eq("user_id", user.id)
       .maybeSingle();
+
+    if (vendorError) {
+      console.error("Vendor stats profile lookup error:", vendorError);
+      return NextResponse.json({ error: "Could not load vendor profile statistics" }, { status: 500 });
+    }
 
     const vendor = (vendorData as unknown as {
       id: string;
@@ -84,10 +89,15 @@ export async function GET(request: Request) {
     }
 
     /* Listing stats (views are the authoritative counter on listings). */
-    const { data: listingRows } = await admin
+    const { data: listingRows, error: listingsError } = await admin
       .from("listings")
       .select("id, view_count, status")
       .eq("vendor_id", vendor.id);
+
+    if (listingsError) {
+      console.error("Vendor listing stats error:", listingsError);
+      return NextResponse.json({ error: "Could not load listing statistics" }, { status: 500 });
+    }
 
     const listings =
       (listingRows as unknown as
@@ -101,31 +111,56 @@ export async function GET(request: Request) {
     );
 
     /* Unread buyer messages addressed to this vendor account. */
-    const { count: messagesUnread } = await admin
+    const { count: messagesUnread, error: messagesError } = await admin
       .from("messages")
       .select("id", { count: "exact", head: true })
       .eq("receiver_id", user.id)
       .eq("is_read", false);
+
+    if (messagesError) {
+      console.error("Vendor unread-message stats error:", messagesError);
+      return NextResponse.json({ error: "Could not load message statistics" }, { status: 500 });
+    }
+
+    const { count: reviewsCount, error: reviewsError } = await admin
+      .from("reviews")
+      .select("id", { count: "exact", head: true })
+      .eq("vendor_id", vendor.id);
+
+    if (reviewsError) {
+      console.error("Vendor review stats error:", reviewsError);
+      return NextResponse.json({ error: "Could not load review statistics" }, { status: 500 });
+    }
 
     /*
      * Profile views are recorded as social_activities events with
      * activity_type "profile_view" and metadata.vendor_id set by
      * /api/history POST. Count them for vendor analytics.
      */
-    const { count: profileViews } = await admin
+    const { count: profileViews, error: profileViewsError } = await admin
       .from("social_activities")
       .select("id", { count: "exact", head: true })
       .eq("activity_type", "profile_view")
       .eq("metadata->>vendor_id", vendor.id);
 
+    if (profileViewsError) {
+      console.error("Vendor profile-view stats error:", profileViewsError);
+      return NextResponse.json({ error: "Could not load profile-view statistics" }, { status: 500 });
+    }
+
     /* Subscription state from the vendor profile + subscriptions. */
-    const { data: subscriptionRow } = await admin
+    const { data: subscriptionRow, error: subscriptionError } = await admin
       .from("subscriptions")
       .select("status, tier, current_period_end")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+
+    if (subscriptionError) {
+      console.error("Vendor subscription stats error:", subscriptionError);
+      return NextResponse.json({ error: "Could not load subscription statistics" }, { status: 500 });
+    }
 
     const subscription = (subscriptionRow as unknown as {
       status: string;
@@ -173,6 +208,8 @@ export async function GET(request: Request) {
         listingViews,
         totalListings,
         messagesUnread: messagesUnread || 0,
+        reviewsCount: reviewsCount || 0,
+        slug: vendor.slug,
         subscriptionStatus,
         trialEndsAt: vendor.trial_ends_at || null,
       },

@@ -58,6 +58,13 @@ export default function AdminListingsPage() {
   const [loadingListings, setLoadingListings] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusTab>("pending_review");
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get("q");
+    if (query?.trim()) {
+      setSearchQuery(query.trim());
+      setStatusFilter("all");
+    }
+  }, []);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showReasonModal, setShowReasonModal] = useState<{
     listingId: string;
@@ -86,13 +93,13 @@ export default function AdminListingsPage() {
   }, [user, statusFilter]);
 
   useEffect(() => {
-    if (!loading && (!user || role !== "admin")) {
+    if (!loading && (!user || (role !== "admin" && role !== "sub_admin"))) {
       router.push("/auth");
     }
   }, [user, role, loading, router]);
 
   useEffect(() => {
-    if (user && role === "admin") {
+    if (user && (role === "admin" || role === "sub_admin")) {
       fetchListings();
     }
   }, [user, role, fetchListings]);

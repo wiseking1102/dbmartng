@@ -2,12 +2,12 @@ import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
-import { authenticateAdmin } from "@/lib/auth/admin-auth";
+import { authenticateFullAdmin } from "@/lib/auth/admin-auth";
 
 // GET /api/admin/sub-admins — Fetch all sub-admins with user info and permissions
 export async function GET(request: Request) {
   try {
-    const caller = await authenticateAdmin(request);
+    const caller = await authenticateFullAdmin(request);
 
     if (!caller) {
       return NextResponse.json(
@@ -49,7 +49,7 @@ export async function GET(request: Request) {
 // POST /api/admin/sub-admins — Invite a new sub-admin
 export async function POST(request: Request) {
   try {
-    const caller = await authenticateAdmin(request);
+    const caller = await authenticateFullAdmin(request);
 
     if (!caller) {
       return NextResponse.json(
@@ -130,7 +130,17 @@ export async function POST(request: Request) {
 
     if (existingSubAdmin) {
       if (existingSubAdmin.status === "revoked") {
-        // Re-invite: update status back to invited
+        // Re-invite: restore the staff role, then require a fresh activation.
+        const { error: roleRestoreError } = await adminClient
+          .from("users")
+          .update({ role: "sub_admin" } as never)
+          .eq("id", existingUser.id);
+
+        if (roleRestoreError) {
+          console.error("Sub-admin role restore error:", roleRestoreError);
+          return NextResponse.json({ error: "Failed to restore sub-admin access" }, { status: 500 });
+        }
+
         const { data: updated, error: updateError } = await (adminClient
           .from("sub_admins")
           .update({ status: "invited" } as never)
@@ -140,17 +150,25 @@ export async function POST(request: Request) {
 
         if (updateError) {
           console.error("Sub-admin re-invite error:", updateError);
+          await adminClient.from("users").update({ role: existingUser.role } as never).eq("id", existingUser.id);
           return NextResponse.json(
             { error: "Failed to re-invite sub-admin" },
             { status: 500 }
           );
         }
 
-        // Update permissions
-        await adminClient
-      .from("sub_admin_permissions")
-      .delete()
-      .eq("sub_admin_id", (existingSubAdmin as unknown as { id: string }).id);
+        // Replace permissions only after confirming old grants were removed.
+        const { error: deletePermissionsError } = await adminClient
+          .from("sub_admin_permissions")
+          .delete()
+          .eq("sub_admin_id", (existingSubAdmin as unknown as { id: string }).id);
+
+        if (deletePermissionsError) {
+          console.error("Sub-admin re-invite permission cleanup error:", deletePermissionsError);
+          await adminClient.from("sub_admins").update({ status: "revoked" } as never).eq("id", existingSubAdmin.id);
+          await adminClient.from("users").update({ role: existingUser.role } as never).eq("id", existingUser.id);
+          return NextResponse.json({ error: "Could not safely replace this sub-admin's permissions" }, { status: 500 });
+        }
 
         const permInserts = permissions.map((key: string) => ({
           sub_admin_id: (existingSubAdmin as unknown as { id: string }).id,
@@ -164,6 +182,10 @@ export async function POST(request: Request) {
 
         if (permError) {
           console.error("Sub-admin permissions insert error:", permError);
+          await adminClient.from("sub_admin_permissions").delete().eq("sub_admin_id", existingSubAdmin.id);
+          await adminClient.from("sub_admins").update({ status: "revoked" } as never).eq("id", existingSubAdmin.id);
+          await adminClient.from("users").update({ role: existingUser.role } as never).eq("id", existingUser.id);
+          return NextResponse.json({ error: "Could not save the new sub-admin permissions" }, { status: 500 });
         }
 
         // Audit log
@@ -247,6 +269,10 @@ export async function POST(request: Request) {
 
     if (permError) {
       console.error("Sub-admin permissions insert error:", permError);
+      await adminClient.from("sub_admin_permissions").delete().eq("sub_admin_id", (newSubAdmin as unknown as { id: string }).id);
+      await adminClient.from("sub_admins").delete().eq("id", (newSubAdmin as unknown as { id: string }).id);
+      await adminClient.from("users").update({ role: existingUser.role } as never).eq("id", existingUser.id);
+      return NextResponse.json({ error: "Failed to grant the requested permissions. No sub-admin access was created." }, { status: 500 });
     }
 
     // Audit log
@@ -283,7 +309,7 @@ export async function POST(request: Request) {
 // PATCH /api/admin/sub-admins — Update sub-admin status or permissions
 export async function PATCH(request: Request) {
   try {
-    const caller = await authenticateAdmin(request);
+    const caller = await authenticateFullAdmin(request);
 
     if (!caller) {
       return NextResponse.json(
@@ -340,6 +366,12 @@ export async function PATCH(request: Request) {
       if (subAdmin.status === "active") {
         return NextResponse.json(
           { error: "Sub-admin is already active" },
+          { status: 409 }
+        );
+      }
+      if (subAdmin.status !== "invited") {
+        return NextResponse.json(
+          { error: "Re-invite this sub-admin before activating the account" },
           { status: 409 }
         );
       }
@@ -400,11 +432,26 @@ export async function PATCH(request: Request) {
         );
       }
 
-      // Update the user's role back to their original role (or buyer)
-      await adminClient
-        .from("users")
-        .update({ role: "buyer" } as never)
-        .eq("id", subAdmin.user_id);
+      // Restore vendor access when the user still owns a vendor profile.
+      // Otherwise return the account to the buyer role.
+      const { data: vendorProfile, error: vendorProfileError } = await adminClient
+        .from("vendor_profiles")
+        .select("id")
+        .eq("user_id", subAdmin.user_id)
+        .maybeSingle();
+
+      if (vendorProfileError) {
+        // Keep the role unchanged if we cannot determine the original account type.
+        // The revoked staff status prevents further admin access.
+        console.error("Could not determine the revoked sub-admin's original role:", vendorProfileError);
+      } else {
+        const restoredRole = vendorProfile ? "vendor" : "buyer";
+        const { error: roleRestoreError } = await adminClient
+          .from("users")
+          .update({ role: restoredRole } as never)
+          .eq("id", subAdmin.user_id);
+        if (roleRestoreError) console.error("Sub-admin role restore error:", roleRestoreError);
+      }
 
       // Audit log
       await adminClient.from("admin_audit_log").insert({
@@ -425,18 +472,29 @@ export async function PATCH(request: Request) {
     }
 
     if (action === "update_permissions") {
-      if (!permissions || !Array.isArray(permissions)) {
+      if (!Array.isArray(permissions) || permissions.length === 0) {
         return NextResponse.json(
-          { error: "permissions array is required" },
+          { error: "At least one permission is required" },
           { status: 400 }
         );
       }
 
-      // Delete all existing permissions
-      await adminClient
+      const invalidPermissions = permissions.filter(
+        (key: unknown) => typeof key !== "string" || !ALL_PERMISSION_KEYS.includes(key)
+      );
+      if (invalidPermissions.length) {
+        return NextResponse.json({ error: "One or more permission keys are invalid" }, { status: 400 });
+      }
+
+      // Delete all existing permissions; do not continue if cleanup fails.
+      const { error: deleteError } = await adminClient
         .from("sub_admin_permissions")
         .delete()
         .eq("sub_admin_id", subAdminId);
+      if (deleteError) {
+        console.error("Permissions cleanup error:", deleteError);
+        return NextResponse.json({ error: "Could not clear the previous permissions" }, { status: 500 });
+      }
 
       // Insert new permissions
       const permInserts = permissions.map((key: string) => ({
@@ -451,8 +509,9 @@ export async function PATCH(request: Request) {
 
       if (permError) {
         console.error("Permissions update error:", permError);
+        await adminClient.from("sub_admin_permissions").delete().eq("sub_admin_id", subAdminId);
         return NextResponse.json(
-          { error: "Failed to update permissions" },
+          { error: "Failed to update permissions. Existing grants were cleared for safety; please retry." },
           { status: 500 }
         );
       }

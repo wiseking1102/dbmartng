@@ -1,7 +1,7 @@
 "use client";
 
 import MediaLinkField from "@/components/media/MediaLinkField";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/layout/header";
@@ -25,10 +25,11 @@ import {
 export default function VendorSettingsPage() {
   const { user, role, loading: authLoading } = useAuth();
   const router = useRouter();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [profileLoadError, setProfileLoadError] = useState<string | null>(null);
 
   // Form Fields
   const [businessName, setBusinessName] = useState("");
@@ -50,17 +51,26 @@ export default function VendorSettingsPage() {
 
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
 
     const fetchProfile = async () => {
       setLoading(true);
-      const { data: rawProfile } = await supabase
-        .from("vendor_profiles")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      setProfileLoadError(null);
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session?.access_token) throw new Error("Your session has expired. Sign in again.");
 
-      const profile = rawProfile as any;
-      if (profile) {
+        const response = await fetch("/api/vendor/create-profile", {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          cache: "no-store",
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result?.data) {
+          throw new Error(result?.error || "Could not load your business profile.");
+        }
+
+        if (cancelled) return;
+        const profile = result.data as any;
         setBusinessName(profile.business_name || "");
         setDescription(profile.description || "");
         setPhone(profile.phone || "");
@@ -71,11 +81,19 @@ export default function VendorSettingsPage() {
         setStateName(profile.state || "");
         setLogoUrl(profile.logo_url || "");
         setCoverImageUrl(profile.cover_image_url || "");
+      } catch (error) {
+        if (!cancelled) {
+          const message = error instanceof Error ? error.message : "Could not load your business profile.";
+          setProfileLoadError(message);
+          toast.error(message);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
     };
 
-    fetchProfile();
+    void fetchProfile();
+    return () => { cancelled = true; };
   }, [user, supabase]);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -98,9 +116,15 @@ export default function VendorSettingsPage() {
         cover_image_url: coverImageUrl.trim() || null,
       };
 
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Your session has expired. Sign in again.");
+
       const response = await fetch("/api/vendor/create-profile", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify(updateData),
       });
       if (!response.ok) {
@@ -123,6 +147,22 @@ export default function VendorSettingsPage() {
         <div className="pt-20 min-h-screen flex items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-brand-gold" />
         </div>
+      </>
+    );
+  }
+
+  if (profileLoadError) {
+    return (
+      <>
+        <Header />
+        <main className="pt-24 min-h-screen bg-surface-secondary px-4 pb-16">
+          <div className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
+            <h1 className="text-lg font-bold text-brand-navy">Your profile could not be loaded</h1>
+            <p role="alert" className="mt-2 text-sm text-red-700">{profileLoadError}</p>
+            <p className="mt-2 text-sm text-gray-500">No profile changes have been saved. Return to your dashboard and try again.</p>
+            <Link href="/dashboard/vendor" className="mt-5 inline-flex text-sm font-semibold text-brand-navy underline">Back to dashboard</Link>
+          </div>
+        </main>
       </>
     );
   }

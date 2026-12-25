@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { authenticateAdmin } from "@/lib/auth/admin-auth";
+import { authenticateFullAdmin } from "@/lib/auth/admin-auth";
 
 const slugify = (s: string) => s.toLowerCase().trim().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // Categories and subcategories (parent_id). Admins only.
 export async function GET(request: Request) {
-  const admin = await authenticateAdmin(request);
+  const admin = await authenticateFullAdmin(request);
   if (admin?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 401 });
   const db = createAdminClient() as any;
   const [{ data, error }, { data: counts }] = await Promise.all([
@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const admin = await authenticateAdmin(request);
+  const admin = await authenticateFullAdmin(request);
   if (admin?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 401 });
   const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const name = typeof b.name === "string" ? b.name.trim().slice(0, 80) : "";
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const admin = await authenticateAdmin(request);
+  const admin = await authenticateFullAdmin(request);
   if (admin?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 401 });
   const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const id = typeof b.id === "string" ? b.id : "";
@@ -65,7 +65,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const admin = await authenticateAdmin(request);
+  const admin = await authenticateFullAdmin(request);
   if (admin?.role !== "admin") return NextResponse.json({ error: "Admin access required" }, { status: 401 });
   const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const id = typeof b.id === "string" ? b.id : "";

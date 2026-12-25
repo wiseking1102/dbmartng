@@ -53,7 +53,7 @@ export default function AdminAnalyticsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && (!user || role !== "admin")) {
+    if (!loading && (!user || (role !== "admin" && role !== "sub_admin"))) {
       router.push("/auth");
     }
   }, [user, role, loading, router]);
@@ -77,7 +77,7 @@ export default function AdminAnalyticsPage() {
   };
 
   useEffect(() => {
-    if (user && role === "admin") {
+    if (user && (role === "admin" || role === "sub_admin")) {
       fetchAnalytics();
     }
   }, [user, role]);
