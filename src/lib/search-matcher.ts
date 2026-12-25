@@ -70,8 +70,8 @@ export async function matchVendorAgainstSavedSearches(params: {
         textMatchesQuery(categoryName, filterCategory);
       const filterLocation = filters.location?.trim();
       const locationMatch = !filterLocation ||
-        textMatchesQuery(params.vendorCity ?? null, filterLocation) ||
-        textMatchesQuery(params.vendorState ?? null, filterLocation);
+        textMatchesQuery(params.city, filterLocation) ||
+        textMatchesQuery(params.state, filterLocation);
 
       if (queryMatch && categoryMatch && locationMatch) {
         // Create notification for the buyer
