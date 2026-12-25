@@ -32,8 +32,12 @@ export default function VendorAnalyticsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!authLoading && (!user || (role !== "vendor" && role !== "admin" && role !== "sub_admin"))) {
-      router.push("/auth?type=vendor");
+    if (!authLoading && (!user || role !== "vendor")) {
+      router.replace(
+        role === "admin" || role === "sub_admin"
+          ? "/dashboard/admin/analytics"
+          : "/auth?type=vendor"
+      );
     }
   }, [user, role, authLoading, router]);
 

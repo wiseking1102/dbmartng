@@ -168,21 +168,42 @@ export default async function BrowsePage({
       )
     ).slice(0, 5);
 
-    for (const token of tokens) {
-      const [listingHits, categoryHits] = await Promise.all([
-        supabase
-          .from("listings")
-          .select("vendor_id")
-          .eq("status", "approved")
-          .or(`title.ilike.%${token}%,description.ilike.%${token}%`)
-          .limit(300),
-        supabase.from("categories").select("id").ilike("name", `%${token}%`).limit(20),
-      ]);
-      const listingVendorIds = Array.from(
-        new Set(((listingHits.data as { vendor_id: string }[] | null) || []).map((r) => r.vendor_id))
-      );
-      const categoryIds = ((categoryHits.data as { id: string }[] | null) || []).map((r) => r.id);
+    // Resolve the bounded token set concurrently instead of waiting for each
+    // token's listing/category lookups in sequence. The five-token cap above
+    // keeps database fan-out predictable for public search traffic.
+    const tokenMatches = await Promise.all(
+      tokens.map(async (token) => {
+        const [listingHits, categoryHits] = await Promise.all([
+          supabase
+            .from("listings")
+            .select("vendor_id")
+            .eq("status", "approved")
+            .or(`title.ilike.%${token}%,description.ilike.%${token}%`)
+            .limit(300),
+          supabase
+            .from("categories")
+            .select("id")
+            .ilike("name", `%${token}%`)
+            .limit(20),
+        ]);
 
+        return {
+          token,
+          listingVendorIds: Array.from(
+            new Set(
+              ((listingHits.data as { vendor_id: string }[] | null) || []).map(
+                (row) => row.vendor_id
+              )
+            )
+          ),
+          categoryIds: ((categoryHits.data as { id: string }[] | null) || []).map(
+            (row) => row.id
+          ),
+        };
+      })
+    );
+
+    for (const { token, listingVendorIds, categoryIds } of tokenMatches) {
       const parts = [
         `business_name.ilike.%${token}%`,
         `description.ilike.%${token}%`,

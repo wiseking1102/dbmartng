@@ -70,6 +70,9 @@ export async function PATCH(request: Request) {
   try {
     const user = await getRequestUser(request);
     if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    if (!(await consumeRateLimit(user.id, "review_replies", 10, 60))) {
+      return NextResponse.json({ error: "Too many replies. Try again later." }, { status: 429 });
+    }
     const b = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const reviewId = typeof b.reviewId === "string" ? b.reviewId : "";
     const reply = typeof b.reply === "string" ? b.reply.trim().slice(0, 1000) : "";
