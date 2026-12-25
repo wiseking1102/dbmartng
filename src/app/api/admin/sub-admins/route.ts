@@ -124,9 +124,9 @@ export async function POST(request: Request) {
     // Check if already invited as sub-admin
     const { data: existingSubAdmin } = await (adminClient
       .from("sub_admins")
-      .select("id, status")
+      .select("id, status, previous_role")
       .eq("user_id", (existingUser as unknown as { id: string }).id)
-      .maybeSingle() as never) as unknown as { data: { id: string; status: string } | null };
+      .maybeSingle() as never) as unknown as { data: { id: string; status: string; previous_role: string | null } | null };
 
     if (existingSubAdmin) {
       if (existingSubAdmin.status === "revoked") {
@@ -239,6 +239,7 @@ export async function POST(request: Request) {
         user_id: existingUser.id,
         invited_by: invitedBy,
         status: "invited",
+        previous_role: existingUser.role,
       } as never)
       .select()
       .single();
@@ -359,6 +360,7 @@ export async function PATCH(request: Request) {
       id: string;
       user_id: string;
       status: string;
+      previous_role: string | null;
       users: { id: string; email: string | null; role: string };
     };
 
@@ -432,20 +434,24 @@ export async function PATCH(request: Request) {
         );
       }
 
-      // Restore vendor access when the user still owns a vendor profile.
-      // Otherwise return the account to the buyer role.
-      const { data: vendorProfile, error: vendorProfileError } = await adminClient
-        .from("vendor_profiles")
-        .select("id")
-        .eq("user_id", subAdmin.user_id)
-        .maybeSingle();
+      // Restore the exact account role captured when this staff record was created.
+      // Older records without previous_role use vendor-profile presence as a fallback.
+      let restoredRole = subAdmin.previous_role;
+      if (restoredRole !== "vendor" && restoredRole !== "buyer") {
+        const { data: vendorProfile, error: vendorProfileError } = await adminClient
+          .from("vendor_profiles")
+          .select("id")
+          .eq("user_id", subAdmin.user_id)
+          .maybeSingle();
 
-      if (vendorProfileError) {
-        // Keep the role unchanged if we cannot determine the original account type.
-        // The revoked staff status prevents further admin access.
-        console.error("Could not determine the revoked sub-admin's original role:", vendorProfileError);
-      } else {
-        const restoredRole = vendorProfile ? "vendor" : "buyer";
+        if (vendorProfileError) {
+          console.error("Could not determine the revoked sub-admin's original role:", vendorProfileError);
+        } else {
+          restoredRole = vendorProfile ? "vendor" : "buyer";
+        }
+      }
+
+      if (restoredRole === "vendor" || restoredRole === "buyer") {
         const { error: roleRestoreError } = await adminClient
           .from("users")
           .update({ role: restoredRole } as never)
