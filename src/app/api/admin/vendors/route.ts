@@ -1,5 +1,7 @@
 import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { pingIndexNow } from "@/lib/indexnow";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
 import { recordSocialProof } from "@/lib/social-proof";
@@ -165,6 +167,15 @@ export async function PATCH(request: Request) {
           state: v.state,
           slug: v.slug,
         });
+
+        // A verified vendor is now public: refresh its page and the sitemap immediately.
+        revalidatePath("/sitemap.xml");
+        revalidatePath("/vendors");
+        revalidatePath("/browse");
+        if (v.slug) {
+          revalidatePath(`/vendors/${v.slug}`);
+          void pingIndexNow([`/vendors/${v.slug}`]);
+        }
       }
 
       return NextResponse.json({

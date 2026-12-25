@@ -4,7 +4,25 @@ const BASE_URL = "https://dbmart.ng";
 
 // Re-generate the sitemap periodically rather than on every request.
 // This keeps the sitemap fresh while avoiding unnecessary database queries.
-export const revalidate = 600;
+// Rebuild at least every five minutes; publish handlers also invalidate this route immediately.
+export const revalidate = 300;
+
+type QueryResult<T> = { data: T[] | null; error: unknown };
+type RangeQuery<T> = { range(from: number, to: number): PromiseLike<QueryResult<T>> };
+
+// Supabase returns at most 1,000 rows by default. Page through every public record
+// so large catalogues never silently disappear from the sitemap.
+async function fetchAllRows<T>(createQuery: () => RangeQuery<T>): Promise<QueryResult<T>> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await createQuery().range(from, from + 999);
+    if (error) return { data: rows, error };
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < 1000) break;
+  }
+  return { data: rows, error: null };
+}
 
 type SitemapEntry = MetadataRoute.Sitemap[number];
 
@@ -95,10 +113,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      * Only records that actually exist in the categories table
      * are added, so the sitemap stays synchronized with the database.
      */
-    const categoriesPromise = supabase
-      .from("categories")
-      .select("id, slug, created_at")
-      .not("slug", "is", null);
+    const categoriesPromise = fetchAllRows<{ id: string; slug: string | null; created_at: string | null }>(() =>
+      supabase
+        .from("categories")
+        .select("id, slug, created_at")
+        .not("slug", "is", null)
+    );
 
     /*
      * Fetch verified vendor profiles.
@@ -106,11 +126,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      * Vendor detail pages use:
      * /vendors/[slug]
      */
-    const vendorsPromise = supabase
-      .from("vendor_profiles")
-      .select("slug, updated_at")
-      .eq("is_verified", true)
-      .not("slug", "is", null);
+    const vendorsPromise = fetchAllRows<{ slug: string | null; updated_at: string | null }>(() =>
+      supabase
+        .from("vendor_profiles")
+        .select("slug, updated_at")
+        .eq("is_verified", true)
+        .not("slug", "is", null)
+    );
 
     /*
      * Fetch approved listings.
@@ -118,11 +140,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      * Listing detail pages use:
      * /listings/[slug]
      */
-    const listingsPromise = supabase
-      .from("listings")
-      .select("slug, updated_at, category_id, image_urls")
-      .eq("status", "approved")
-      .not("slug", "is", null);
+    const listingsPromise = fetchAllRows<{ slug: string | null; updated_at: string | null; category_id: string | null; image_urls: string[] | null }>(() =>
+      supabase
+        .from("listings")
+        .select("slug, updated_at, category_id, image_urls")
+        .eq("status", "approved")
+        .not("slug", "is", null)
+    );
 
     const [
       { data: categories, error: categoriesError },
