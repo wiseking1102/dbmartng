@@ -374,7 +374,7 @@ export function ChatWidget() {
             whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.025 }}
             whileTap={prefersReducedMotion ? undefined : { scale: 0.97 }}
             onClick={() => { cancelAutoMinimize(); setIsOpen(true); }}
-            className={`fixed ${hasDashboardTabBar ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-7" : "bottom-5 sm:bottom-7"} right-4 sm:right-7 z-[70] group flex items-center ${isVendorProfilePage ? "h-14 w-14 justify-center rounded-full border border-white/15 bg-brand-navy p-1" : "gap-3 rounded-full border border-white/15 bg-brand-navy pl-2 pr-5 py-2"} text-white shadow-[0_14px_40px_rgba(9,25,48,0.28)] ring-1 ring-black/5 transition-all duration-300 hover:shadow-[0_18px_48px_rgba(9,25,48,0.36)]`}
+            className={`fixed ${hasDashboardTabBar ? "bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-7" : "bottom-5 sm:bottom-7"} right-4 sm:right-7 z-[70] group flex items-center ${isVendorProfilePage ? "h-14 w-14 justify-center rounded-full border border-white/15 bg-brand-navy p-1" : "h-14 w-14 justify-center rounded-full border border-white/15 bg-brand-navy p-1 sm:h-auto sm:w-auto sm:justify-start sm:gap-3 sm:pl-2 sm:pr-5 sm:py-2"} text-white shadow-[0_14px_40px_rgba(9,25,48,0.28)] ring-1 ring-black/5 transition-all duration-300 hover:shadow-[0_18px_48px_rgba(9,25,48,0.36)]`}
             aria-label="Open DBAssist support chat"
             aria-expanded={isOpen}
             aria-controls="dbassist-widget-panel"
@@ -384,11 +384,11 @@ export function ChatWidget() {
               {!isVendorProfilePage && <span className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-[2.5px] border-brand-navy bg-emerald-400" />}
             </span>
             {!isVendorProfilePage && <>
-              <span className="flex flex-col items-start leading-tight">
+              <span className="hidden sm:flex flex-col items-start leading-tight">
                 <span className="text-[13px] font-semibold tracking-[-0.01em]">Chat with DBAssist</span>
                 <span className="mt-1 text-[10px] font-medium text-white/65">Here to help you shop smarter</span>
               </span>
-              <ArrowUpRight className="ml-1 h-4 w-4 text-brand-gold/80 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              <ArrowUpRight className="hidden sm:block ml-1 h-4 w-4 text-brand-gold/80 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </>}
           </motion.button>
         )}
