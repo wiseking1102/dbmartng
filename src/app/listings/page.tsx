@@ -23,6 +23,11 @@ type Sort = "newest" | "price_asc" | "price_desc";
 
 function read(sp: Sp) {
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim() : "");
+  const priceValue = (raw: string) => {
+    if (!raw) return null;
+    const parsed = Number(raw.replace(/,/g, ""));
+    return Number.isFinite(parsed) && parsed >= 0 ? Math.min(parsed, 1_000_000_000_000) : null;
+  };
   const type: Type = one("type") === "products" ? "products" : one("type") === "services" ? "services" : "all";
   const sortRaw = one("sort");
   const sort: Sort = sortRaw === "price_asc" || sortRaw === "price_desc" ? sortRaw : "newest";
@@ -31,16 +36,20 @@ function read(sp: Sp) {
     sort,
     q: one("q").replace(/[%,()]/g, " ").slice(0, 80).trim(),
     category: one("category").slice(0, 80),
+    minPrice: priceValue(one("minPrice")),
+    maxPrice: priceValue(one("maxPrice")),
     page: Math.max(1, parseInt(one("page") || "1", 10) || 1),
   };
 }
 
-function href(p: { type?: Type; q?: string; category?: string; sort?: Sort; page?: number }) {
+function href(p: { type?: Type; q?: string; category?: string; sort?: Sort; minPrice?: number | null; maxPrice?: number | null; page?: number }) {
   const u = new URLSearchParams();
   if (p.type && p.type !== "all") u.set("type", p.type);
   if (p.q) u.set("q", p.q);
   if (p.category) u.set("category", p.category);
   if (p.sort && p.sort !== "newest") u.set("sort", p.sort);
+  if (p.minPrice != null) u.set("minPrice", String(p.minPrice));
+  if (p.maxPrice != null) u.set("maxPrice", String(p.maxPrice));
   if (p.page && p.page > 1) u.set("page", String(p.page));
   const s = u.toString();
   return s ? `/listings?${s}` : "/listings";
@@ -49,7 +58,7 @@ function href(p: { type?: Type; q?: string; category?: string; sort?: Sort; page
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Sp> }): Promise<Metadata> {
   const f = read(await searchParams);
   const label = f.type === "products" ? "Products" : f.type === "services" ? "Services" : "Products and Services";
-  const filtered = !!(f.q || f.category || f.sort !== "newest");
+  const filtered = !!(f.q || f.category || f.sort !== "newest" || f.minPrice != null || f.maxPrice != null);
   const canonical = href({ type: f.type, page: filtered ? 1 : f.page });
   return {
     title: `${label} for sale in Nigeria${f.page > 1 && !filtered ? ` (page ${f.page})` : ""}`,
@@ -80,6 +89,8 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
       .not("slug", "is", null);
     if (selectedCat) q = q.eq("category_id", selectedCat.id);
     if (f.q) q = q.ilike("title", `%${f.q}%`);
+    if (f.minPrice != null) q = q.gte("price", f.minPrice);
+    if (f.maxPrice != null) q = q.lte("price", f.maxPrice);
     return q;
   };
 
@@ -88,6 +99,8 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
     let q = supabase.from("listings").select("id", { count: "exact", head: true }).eq("status", "approved").not("slug", "is", null).eq("is_service", isService);
     if (selectedCat) q = q.eq("category_id", selectedCat.id);
     if (f.q) q = q.ilike("title", `%${f.q}%`);
+    if (f.minPrice != null) q = q.gte("price", f.minPrice);
+    if (f.maxPrice != null) q = q.lte("price", f.maxPrice);
     const { count } = await q;
     return count ?? 0;
   };
@@ -109,6 +122,14 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
   const chips: { label: string; to: string }[] = [];
   if (f.q) chips.push({ label: `"${f.q}"`, to: href({ ...f, q: "", page: 1 }) });
   if (selectedCat) chips.push({ label: selectedCat.name, to: href({ ...f, category: "", page: 1 }) });
+  if (f.minPrice != null || f.maxPrice != null) {
+    const rangeLabel = f.minPrice != null && f.maxPrice != null
+      ? `₦${f.minPrice.toLocaleString("en-NG")} – ₦${f.maxPrice.toLocaleString("en-NG")}`
+      : f.minPrice != null
+        ? `From ₦${f.minPrice.toLocaleString("en-NG")}`
+        : `Up to ₦${f.maxPrice!.toLocaleString("en-NG")}`;
+    chips.push({ label: rangeLabel, to: href({ ...f, minPrice: null, maxPrice: null, page: 1 }) });
+  }
 
   const tabs: { key: Type; label: string; n: number }[] = [
     { key: "all", label: "All", n: productCount + serviceCount },
@@ -138,6 +159,9 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
             <form action="/listings" method="get" className="mt-5 max-w-2xl">
               {f.type !== "all" && <input type="hidden" name="type" value={f.type} />}
               {f.category && <input type="hidden" name="category" value={f.category} />}
+              {f.sort !== "newest" && <input type="hidden" name="sort" value={f.sort} />}
+              {f.minPrice != null && <input type="hidden" name="minPrice" value={f.minPrice} />}
+              {f.maxPrice != null && <input type="hidden" name="maxPrice" value={f.maxPrice} />}
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
                 <input
@@ -168,6 +192,16 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
                 <Link key={c.id} href={href({ ...f, category: c.slug, page: 1 })} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${f.category === c.slug ? "border-brand-navy bg-brand-navy/5 text-brand-navy" : "border-gray-200 text-gray-600 hover:border-gray-300"}`}>{c.name}</Link>
               ))}
             </div>
+            <form action="/listings" method="get" className="flex flex-wrap items-center gap-2">
+              {f.type !== "all" && <input type="hidden" name="type" value={f.type} />}
+              {f.q && <input type="hidden" name="q" value={f.q} />}
+              {f.category && <input type="hidden" name="category" value={f.category} />}
+              {f.sort !== "newest" && <input type="hidden" name="sort" value={f.sort} />}
+              <span className="text-xs font-semibold text-slate-500">Price range (₦)</span>
+              <input type="number" min="0" step="100" name="minPrice" defaultValue={f.minPrice ?? ""} placeholder="Minimum" aria-label="Minimum price in naira" className="h-9 w-28 rounded-lg border border-gray-200 bg-white px-3 text-xs text-brand-ink outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/10" />
+              <input type="number" min="0" step="100" name="maxPrice" defaultValue={f.maxPrice ?? ""} placeholder="Maximum" aria-label="Maximum price in naira" className="h-9 w-28 rounded-lg border border-gray-200 bg-white px-3 text-xs text-brand-ink outline-none focus:border-brand-navy focus:ring-2 focus:ring-brand-navy/10" />
+              <button type="submit" className="h-9 rounded-lg bg-brand-navy px-4 text-xs font-semibold text-white transition hover:bg-brand-navy/90">Apply price</button>
+            </form>
           </div>
         </div>
 
