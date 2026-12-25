@@ -1,0 +1,63 @@
+name: Dependency security refresh
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out production branch
+        uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Upgrade supported framework and React patches
+        run: npm install next@15.5.31 eslint-config-next@15.5.31 react@latest react-dom@latest
+
+      - name: Apply non-breaking dependency security fixes
+        run: npm audit fix || true
+
+      - name: Report remaining dependency advisories
+        shell: bash
+        run: |
+          npm audit --json > /tmp/dbmart-npm-audit.json || true
+          node <<'NODE'
+          const report = require('/tmp/dbmart-npm-audit.json');
+          console.log('Remaining vulnerability counts:', JSON.stringify(report.metadata?.vulnerabilities || {}));
+          for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
+            console.log(JSON.stringify({ name, severity: item.severity, direct: item.isDirect, range: item.range, fixAvailable: item.fixAvailable, via: item.via.map((v) => typeof v === 'string' ? v : v.title) }));
+          }
+          NODE
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npx vitest run
+
+      - name: Production build
+        run: npm run build
+
+      - name: Push tested dependency update branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="chore/security-dependency-refresh-${GITHUB_RUN_NUMBER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add package.json package-lock.json
+          git commit -m "chore: patch framework and dependency security updates"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+          echo "Pushed tested branch: ${BRANCH}"
