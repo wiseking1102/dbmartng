@@ -5,6 +5,7 @@ import { Search, X, ChevronLeft, ChevronRight, MapPin, BadgeCheck } from "lucide
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { BreadcrumbListJsonLd } from "@/components/seo/JsonLd";
+import { ListingCompareButton, ListingCompareDock } from "@/components/listings/ListingCompare";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 /**
@@ -126,6 +127,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
       <BreadcrumbListJsonLd items={[{ name: "Home", url: SITE }, { name: "Listings", url: `${SITE}/listings` }]} />
       {rows.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />}
       <Header />
+      <ListingCompareDock />
       <main className="pt-20 bg-surface-secondary min-h-screen">
         <section className="bg-gradient-to-r from-brand-navy to-brand-navy-dark py-10 sm:py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -196,25 +198,38 @@ export default async function ListingsPage({ searchParams }: { searchParams: Pro
             <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
               {rows.map((r, i) => (
                 <li key={r.id}>
-                  <Link href={`/listings/${r.slug}`} className="group block h-full overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-lg">
-                    <div className="relative aspect-square overflow-hidden bg-gray-100">
-                      {r.image_urls?.[0] && (
-                        <Image src={r.image_urls[0]} alt={r.title} fill priority={i < 4} sizes="(max-width: 768px) 50vw, 25vw" className="object-cover transition duration-500 group-hover:scale-105" />
-                      )}
-                      <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-brand-navy">{r.is_service ? "Service" : "Product"}</span>
+                  <div className="group flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+                    <Link href={`/listings/${r.slug}`} className="block min-w-0 flex-1">
+                      <div className="relative aspect-square overflow-hidden bg-gray-100">
+                        {r.image_urls?.[0] && (
+                          <Image src={r.image_urls[0]} alt={r.title} fill priority={i < 4} sizes="(max-width: 768px) 50vw, 25vw" className="object-cover transition duration-500 group-hover:scale-105" />
+                        )}
+                        <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-brand-navy">{r.is_service ? "Service" : "Product"}</span>
+                      </div>
+                      <div className="p-3 pb-2">
+                        <h2 className="line-clamp-2 text-sm font-bold text-brand-ink">{r.title}</h2>
+                        <p className="mt-1 text-sm font-extrabold text-brand-navy">{r.price != null ? `₦${Number(r.price).toLocaleString("en-NG")}` : "Contact for price"}</p>
+                        <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate-600">
+                          {r.vendor_profiles?.is_verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
+                          <span className="truncate">{r.vendor_profiles?.business_name}</span>
+                        </p>
+                        {r.vendor_profiles?.city && (
+                          <p className="flex items-center gap-1 truncate text-xs text-slate-500"><MapPin className="h-3 w-3 shrink-0" />{r.vendor_profiles.city}{r.vendor_profiles.state ? `, ${r.vendor_profiles.state}` : ""}</p>
+                        )}
+                      </div>
+                    </Link>
+                    <div className="px-3 pb-3">
+                      <ListingCompareButton item={{
+                        id: r.id,
+                        slug: r.slug,
+                        title: r.title,
+                        price: r.price,
+                        isService: r.is_service,
+                        vendor: r.vendor_profiles?.business_name ?? "",
+                        location: [r.vendor_profiles?.city, r.vendor_profiles?.state].filter(Boolean).join(", "),
+                      }} />
                     </div>
-                    <div className="p-3">
-                      <h2 className="line-clamp-2 text-sm font-bold text-brand-ink">{r.title}</h2>
-                      <p className="mt-1 text-sm font-extrabold text-brand-navy">{r.price ? `₦${Number(r.price).toLocaleString("en-NG")}` : "Contact for price"}</p>
-                      <p className="mt-1 flex items-center gap-1 truncate text-xs text-slate-600">
-                        {r.vendor_profiles?.is_verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
-                        <span className="truncate">{r.vendor_profiles?.business_name}</span>
-                      </p>
-                      {r.vendor_profiles?.city && (
-                        <p className="flex items-center gap-1 truncate text-xs text-slate-500"><MapPin className="h-3 w-3 shrink-0" />{r.vendor_profiles.city}{r.vendor_profiles.state ? `, ${r.vendor_profiles.state}` : ""}</p>
-                      )}
-                    </div>
-                  </Link>
+                  </div>
                 </li>
               ))}
             </ul>
