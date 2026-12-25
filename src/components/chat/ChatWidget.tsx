@@ -106,11 +106,11 @@ export function ChatWidget() {
   }, [hasDashboardTabBar]);
 
   const [isOpen, setIsOpen] = useState(false);
-  const autoMinimizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoMinimizeTimerRef = useRef<number | null>(null);
   const hasAutoOpenedRef = useRef(false);
   const cancelAutoMinimize = useCallback(() => {
     if (autoMinimizeTimerRef.current) {
-      clearTimeout(autoMinimizeTimerRef.current);
+      window.clearTimeout(autoMinimizeTimerRef.current);
       autoMinimizeTimerRef.current = null;
     }
   }, []);
