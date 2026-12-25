@@ -493,8 +493,8 @@ async function runCompatibleProvider(
       tools,
       tool_choice: "auto",
       temperature: 0.55,
-      ...(provider === "groq"
-        ? { reasoning_effort: "medium", max_completion_tokens: 3000 }
+      ...(provider === "groq" && model.startsWith("openai/gpt-oss")
+        ? { reasoning_effort: "medium", max_completion_tokens: 3000, include_reasoning: false }
         : { max_tokens: 2200 }),
     }, signal, emit);
 
