@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeftRight, Check, X } from "lucide-react";
 
 type CompareItem = {
@@ -96,8 +96,6 @@ export function ListingCompareButton({ item }: { item: CompareItem }) {
 export function ListingCompareDock() {
   const items = useCompareItems();
   const [open, setOpen] = useState(false);
-  const remove = useCallback((id: string) => writeItems(readItems().filter((item) => item.id !== id)), []);
-
   if (items.length === 0) return null;
 
   return (
