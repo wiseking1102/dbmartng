@@ -2,91 +2,102 @@ import { notify } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
+import { createHash, randomBytes } from "node:crypto";
+import { sendEmail, layout, esc, SITE_URL } from "@/lib/email";
 
-// GET /api/admin/jobs?status=pending — Fetch job applications
+export const runtime = "nodejs";
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
-
     const admin = await authenticateAdmin(request, "jobs.view");
-    if (!admin) {
-      return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
-    }
-    const adminClient = createAdminClient();
-
-    let query = adminClient
-      .from("job_applications")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (status && status !== "all") {
-      query = query.eq("status", status);
-    }
-
+    if (!admin) return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
+    const db = createAdminClient() as any;
+    let query = db.from("job_applications").select("*").order("created_at", { ascending: false });
+    if (status && status !== "all") query = query.eq("status", status);
     const { data, error } = await query;
-    if (error) {
-      return NextResponse.json({ error: "Failed to fetch applications" }, { status: 500 });
-    }
+    if (error) return NextResponse.json({ error: "Failed to fetch applications" }, { status: 500 });
 
-    return NextResponse.json({ success: true, data });
+    const ids = (data || []).map((item: { id: string }) => item.id);
+    const result = ids.length ? await db.from("job_interview_sessions")
+      .select("id, application_id, status, expires_at, started_at, submitted_at, job_interview_responses(id, question_key, question_text, answer, position)")
+      .in("application_id", ids) : { data: [], error: null };
+    if (result.error) console.error("[admin/jobs] Interview lookup failed:", result.error);
+    const sessions = new Map((result.data || []).map((s: any) => [s.application_id, {
+      ...s, job_interview_responses: (s.job_interview_responses || []).sort((a: any, b: any) => a.position - b.position),
+    }]));
+    return NextResponse.json({ success: true, data: (data || []).map((a: any) => ({ ...a, interview: sessions.get(a.id) || null })) });
   } catch (err) {
-    console.error("[admin/jobs] Error:", err);
+    console.error("[admin/jobs] GET error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
 
-// PATCH /api/admin/jobs — Update application status
 export async function PATCH(request: Request) {
   try {
     const { applicationId, action } = await request.json();
-    if (!applicationId || !action) {
-      return NextResponse.json({ error: "applicationId and action required" }, { status: 400 });
+    if (!applicationId || !["reviewed", "invited", "rejected"].includes(action)) {
+      return NextResponse.json({ error: "A valid applicationId and action are required" }, { status: 400 });
     }
-
-    const validActions = ["reviewed", "invited", "rejected"];
-    if (!validActions.includes(action)) {
-      return NextResponse.json({ error: `action must be one of: ${validActions.join(", ")}` }, { status: 400 });
-    }
-
     const admin = await authenticateAdmin(request, "jobs.review");
-    if (!admin) {
-      return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
+    if (!admin) return NextResponse.json({ error: "Admin authentication required" }, { status: 401 });
+    const db = createAdminClient() as any;
+    const { data: applicant, error: applicantError } = await db.from("job_applications")
+      .select("id, full_name, email, role_interest").eq("id", applicationId).maybeSingle();
+    if (applicantError || !applicant) return NextResponse.json({ error: "Applicant not found" }, { status: 404 });
+
+    if (action === "invited") {
+      const token = randomBytes(32).toString("base64url");
+      const tokenHash = createHash("sha256").update(token).digest("hex");
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const { error: sessionError } = await db.from("job_interview_sessions").upsert({
+        application_id: applicant.id, token_hash: tokenHash, status: "invited",
+        expires_at: expiresAt, started_at: null, submitted_at: null, updated_at: new Date().toISOString(),
+      }, { onConflict: "application_id" });
+      if (sessionError) {
+        console.error("[admin/jobs] Session creation failed:", sessionError);
+        return NextResponse.json({ error: "Could not create the interview invitation" }, { status: 500 });
+      }
+
+      const first = String(applicant.full_name || "there").trim().split(/\s+/)[0];
+      const path = "/interview/" + token;
+      const result = await sendEmail({
+        to: applicant.email,
+        subject: "Your DBMart interview invitation",
+        replyTo: "careers@dbmart.ng",
+        html: layout({
+          title: "You’re invited to interview",
+          subtitle: "The next step for your DBMart application",
+          preheader: "Your DBMart interview link is ready.",
+          body: "<p style='margin:0 0 14px'>Hello " + esc(first) + ",</p><p style='margin:0 0 14px'>Thank you for your interest in joining DBMart. We have reviewed your application and would like to invite you to the next stage: a guided online interview.</p><p style='margin:0 0 14px'>The interview takes about 10–15 minutes. Please complete it within the next 7 days. You can use your phone or computer, and your progress is saved as you move through the questions.</p><p style='margin:0'>Your responses will be reviewed by the DBMart recruitment team. If you need an adjustment or encounter a technical issue, reply to this email before your deadline.</p>",
+          cta: { label: "Begin interview", path },
+          note: "This personal link is for you only. Please do not forward it. It expires in 7 days.",
+        }),
+      });
+      if (!result.success) {
+        await db.from("job_interview_sessions").update({ status: "revoked", updated_at: new Date().toISOString() }).eq("application_id", applicant.id);
+        return NextResponse.json({ error: result.error || "The invitation email could not be sent. No invitation was recorded." }, { status: 502 });
+      }
+      const { error: updateError } = await db.from("job_applications")
+        .update({ status: "invited", reviewed_by: admin.id }).eq("id", applicant.id);
+      if (updateError) {
+        await db.from("job_interview_sessions").update({ status: "revoked", updated_at: new Date().toISOString() }).eq("application_id", applicant.id);
+        return NextResponse.json({ error: "The email was sent, but the application status could not be updated. Check the applicant before retrying." }, { status: 500 });
+      }
+      return NextResponse.json({ success: true, message: "Interview invitation sent", expiresAt });
     }
-    const adminClient = createAdminClient();
 
-    const { data: applicant } = await adminClient
-      .from("job_applications")
-      .select("full_name, email, role_interest")
-      .eq("id", applicationId)
-      .maybeSingle();
-
-    const { error } = await adminClient
-      .from("job_applications")
-      .update({
-        status: action,
-        reviewed_by: admin.id,
-      } as never)
-      .eq("id", applicationId);
-
-    if (error) {
-      return NextResponse.json({ error: "Failed to update application" }, { status: 500 });
+    const { error } = await db.from("job_applications").update({ status: action, reviewed_by: admin.id }).eq("id", applicationId);
+    if (error) return NextResponse.json({ error: "Failed to update application" }, { status: 500 });
+    if (action === "rejected") {
+      await notify({ email: applicant.email, type: "job_rejected", title: "Update on your DBMart application", body: "Thank you for applying for " + applicant.role_interest + ". We won't be moving forward with this application at this time. We appreciate the time you invested and wish you the best." });
+    } else {
+      await notify({ email: applicant.email, type: "job_reviewed", title: "Your DBMart application is under review", body: "Our recruitment team has reviewed your application and will contact you if you are selected for the next stage." });
     }
-
-    const a = applicant as unknown as { full_name: string; email: string; role_interest: string } | null;
-    if (a?.email) {
-      const first = (a.full_name || "there").split(" ")[0];
-      const copy = {
-        reviewed: { t: "We're reviewing your DBMart application", b: `Hi ${first}, our team has started reviewing your application for ${a.role_interest}. We'll be in touch soon.` },
-        invited: { t: "You're invited to work with DBMart", b: `Hi ${first}, good news: we'd like to work with you as ${a.role_interest}. Reply to this email and we'll share the next steps.` },
-        rejected: { t: "Update on your DBMart application", b: `Hi ${first}, thank you for applying for ${a.role_interest}. We won't be moving forward right now, but we'll keep your details and may reach out about future roles.` },
-      }[action as "reviewed" | "invited" | "rejected"];
-      await notify({ email: a.email, type: `job_${action}`, title: copy.t, body: copy.b });
-    }
-
     return NextResponse.json({ success: true });
   } catch (err) {
-    console.error("[admin/jobs] Error:", err);
+    console.error("[admin/jobs] PATCH error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
