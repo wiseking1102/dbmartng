@@ -113,6 +113,14 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: true, message: "Final interview scheduled and candidate notified." });
     }
 
+    if (action === "update_final_status") {
+      if (!["completed", "cancelled", "rescheduled"].includes(body.status)) return NextResponse.json({ error: "Choose a valid final interview status." }, { status: 400 });
+      const { error } = await db.from("job_final_interviews").update({ status: body.status, updated_at: now }).eq("application_id", app.id);
+      if (error) throw error;
+      await logEvent(db, app.id, admin.id, "final_interview_" + body.status, app.status, app.status, "Final interview marked " + body.status + ".");
+      return NextResponse.json({ success: true, message: "Final interview status updated." });
+    }
+
     if (action === "reject") {
       const reason = String(body.reason || "").slice(0,2000);
       await changeStatus(db, app, "rejected", admin.id, "application_rejected", reason);
@@ -133,14 +141,14 @@ export async function PATCH(request: Request) {
       const tokenHash = createHash("sha256").update(token).digest("hex");
       const { error } = await db.from("job_offers").upsert({
         application_id: app.id, role_title: roleTitle, employment_type: employmentType, compensation_amount: amount,
-        currency: "NGN", start_date: startDate, expires_at: expiresAt.toISOString(), token_hash: tokenHash,
+        currency: "NGN", compensation_frequency: String(body.compensationFrequency || "Monthly").slice(0,40), offer_terms: String(body.offerTerms || "").slice(0,5000), start_date: startDate, expires_at: expiresAt.toISOString(), token_hash: tokenHash,
         status: "pending", responded_at: null, created_by: admin.id, updated_at: now,
       }, { onConflict: "application_id" });
       if (error) throw error;
       await changeStatus(db, app, "offer_pending", admin.id, "offer_sent", "Offer sent; expires " + expiresAt.toISOString());
       const path = "/offer/" + token;
       const sent = await sendEmail({ to: app.email, subject: "Employment offer from DBMart Nigeria", replyTo: "careers@dbmart.ng",
-        html: emailBody(first, "<p>We are pleased to offer you the position of <strong>" + esc(roleTitle) + "</strong> at DBMart Nigeria.</p><p><strong>Employment type:</strong> " + esc(employmentType) + "</p><p><strong>Compensation:</strong> ₦" + amount.toLocaleString("en-NG") + "</p><p><strong>Proposed start date:</strong> " + esc(startDate) + "</p><p>Please review the offer terms and accept or decline using your private link before <strong>" + esc(expiresAt.toLocaleString("en-NG", {timeZone:"Africa/Lagos"})) + " WAT</strong>.</p>", { label: "Review employment offer", path }) });
+        html: emailBody(first, "<p>We are pleased to offer you the position of <strong>" + esc(roleTitle) + "</strong> at DBMart Nigeria.</p><p><strong>Employment type:</strong> " + esc(employmentType) + "</p><p><strong>Compensation:</strong> ₦" + amount.toLocaleString("en-NG") + " " + esc(String(body.compensationFrequency || "Monthly")) + "</p>" + (body.offerTerms ? "<p><strong>Additional terms:</strong> " + esc(String(body.offerTerms).slice(0,5000)) + "</p>" : "") + "<p><strong>Proposed start date:</strong> " + esc(startDate) + "</p><p>Please review the offer terms and accept or decline using your private link before <strong>" + esc(expiresAt.toLocaleString("en-NG", {timeZone:"Africa/Lagos"})) + " WAT</strong>.</p>", { label: "Review employment offer", path }) });
       if (!sent.success) return NextResponse.json({ success: true, warning: "Offer saved, but the email failed: " + sent.error });
       return NextResponse.json({ success: true, message: "Offer sent." });
     }
@@ -153,6 +161,10 @@ export async function PATCH(request: Request) {
       const { error } = await db.from("job_onboarding_tasks").update({ status, assigned_to: body.assignedTo ? String(body.assignedTo).slice(0,180) : null, due_date: body.dueDate || null, completed_at: status === "done" ? now : null, updated_at: now }).eq("id", taskId).eq("application_id", app.id);
       if (error) throw error;
       await logEvent(db, app.id, admin.id, "onboarding_task_updated", app.status, app.status, String(body.taskTitle || "Onboarding task") + ": " + status, { taskId, status });
+      const { data: remaining, error: remainingError } = await db.from("job_onboarding_tasks").select("status").eq("application_id", app.id);
+      if (!remainingError && remaining?.length && remaining.every((task: any) => task.status === "done") && app.status !== "hired") {
+        await changeStatus(db, app, "hired", admin.id, "onboarding_completed", "All onboarding checklist items completed.");
+      }
       return NextResponse.json({ success: true });
     }
 

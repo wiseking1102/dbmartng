@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS public.job_final_interviews (
   location text,
   notes text,
   status text NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','completed','cancelled','rescheduled')),
+  compensation_frequency text NOT NULL DEFAULT 'Monthly',
+  offer_terms text,
   created_by uuid REFERENCES public.users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -64,6 +66,8 @@ CREATE TABLE IF NOT EXISTS public.job_offers (
   token_hash text NOT NULL UNIQUE,
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined','expired','revoked')),
   responded_at timestamptz,
+  compensation_frequency text NOT NULL DEFAULT 'Monthly',
+  offer_terms text,
   created_by uuid REFERENCES public.users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()

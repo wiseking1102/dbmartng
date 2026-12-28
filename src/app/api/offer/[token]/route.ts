@@ -13,7 +13,7 @@ async function lookup(token: string) {
   const hash = createHash("sha256").update(token).digest("hex");
   const db = createAdminClient() as any;
   const { data, error } = await db.from("job_offers")
-    .select("id,application_id,role_title,employment_type,compensation_amount,currency,start_date,expires_at,status,job_applications(full_name,email,role_interest)")
+    .select("id,application_id,role_title,employment_type,compensation_amount,currency,compensation_frequency,offer_terms,start_date,expires_at,status,job_applications(full_name,email,role_interest)")
     .eq("token_hash", hash).maybeSingle();
   if (error || !data) return null;
   return { db, offer: data };
@@ -33,7 +33,7 @@ export async function GET(_request: Request, context: Context) {
     return NextResponse.json({ success: true, data: {
       candidateName: app?.full_name || "Candidate", roleTitle: offer.role_title,
       employmentType: offer.employment_type, compensationAmount: offer.compensation_amount,
-      currency: offer.currency, startDate: offer.start_date, expiresAt: offer.expires_at,
+      currency: offer.currency, compensationFrequency: offer.compensation_frequency, offerTerms: offer.offer_terms, startDate: offer.start_date, expiresAt: offer.expires_at,
       status: offer.status,
     }});
   } catch (error) {

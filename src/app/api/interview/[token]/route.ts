@@ -88,6 +88,9 @@ export async function POST(request: Request, { params }: Context) {
     if (countError || count !== questions.length) return NextResponse.json({ error: "Please answer every question before submitting." }, { status: 400 });
     const { error: submitError } = await db.from("job_interview_sessions").update({ status: "submitted", submitted_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", session.id);
     if (submitError) return NextResponse.json({ error: "Your answers were saved, but submission did not complete. Please try again." }, { status: 500 });
+    const { error: appStatusError } = await db.from("job_applications").update({ status: "interview_submitted" }).eq("id", session.application_id);
+    if (appStatusError) console.error("[interview] Application stage update failed:", appStatusError);
+    else await db.from("job_recruitment_events").insert({ application_id: session.application_id, event_type: "interview_submitted", from_status: "invited", to_status: "interview_submitted", note: "Candidate submitted the written interview." });
     await notifyAdmins({ type: "job_interview_submitted", title: "Interview submitted", body: (applicant?.full_name || "An applicant") + " has completed their DBMart interview for " + (applicant?.role_interest || "a role") + ".", url: "/dashboard/admin/jobs", ctaLabel: "Review interview" });
     return NextResponse.json({ success: true, submitted: true });
   } catch (error) {
