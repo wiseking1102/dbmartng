@@ -64,13 +64,13 @@ export async function PATCH(request: Request) {
       const path = "/interview/" + token;
       const result = await sendEmail({
         to: applicant.email,
-        subject: "Your DBMart interview invitation",
+        subject: "You’re invited to interview for your role at DBMart",
         replyTo: "careers@dbmart.ng",
         html: layout({
-          title: "You’re invited to interview",
-          subtitle: "The next step for your DBMart application",
-          preheader: "Your DBMart interview link is ready.",
-          body: "<p style='margin:0 0 14px'>Hello " + esc(first) + ",</p><p style='margin:0 0 14px'>Thank you for your interest in joining DBMart. We have reviewed your application and would like to invite you to the next stage: a guided online interview.</p><p style='margin:0 0 14px'>The interview takes about 10–15 minutes. Please complete it within the next 7 days. You can use your phone or computer, and your progress is saved as you move through the questions.</p><p style='margin:0'>Your responses will be reviewed by the DBMart recruitment team. If you need an adjustment or encounter a technical issue, reply to this email before your deadline.</p>",
+          title: "You’re invited to interview at DBMart",
+          subtitle: "Interview invitation · " + esc(String(applicant.role_interest || "the role")),
+          preheader: "Your DBMart interview invitation and personal interview link are ready.",
+          body: "<p style='margin:0 0 14px'>Hello " + esc(first) + ",</p><p style='margin:0 0 14px'>Good news. You are officially invited to the interview stage for the <strong>" + esc(String(applicant.role_interest || "role you applied for")) + "</strong> position at DBMart Nigeria.</p><p style='margin:0 0 14px'>Your interview is an online, written interview with 10 questions tailored to your role. It takes approximately 20–30 minutes and can be completed on your phone or computer. You may take your time, and your answers are saved as you continue through the questions.</p><p style='margin:0 0 14px'>Please use the button below to begin and submit your interview within 7 days of receiving this email. This personal link is assigned to you and should not be shared.</p><p style='margin:0'>The DBMart recruitment team will review your responses and contact you by email about the next step. If you need an adjustment or encounter a technical issue, reply to this email or contact careers@dbmart.ng.</p>",
           cta: { label: "Begin interview", path },
           note: "This personal link is for you only. Please do not forward it. It expires in 7 days.",
         }),
