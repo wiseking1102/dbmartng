@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createHash, randomBytes } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { authenticateAdmin } from "@/lib/auth/admin-auth";
-import { sendEmail, layout, esc, SITE_URL } from "@/lib/email";
+import { sendEmail, layout, esc } from "@/lib/email";
 
 export const runtime = "nodejs";
 const dbClient = () => createAdminClient() as any;
