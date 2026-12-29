@@ -43,7 +43,7 @@ const staticRoutes: SitemapEntry[] = [
     priority: 0.9,
   },
   {
-    url: `https://www.dbmart.ng/founders/gold-dylan`,
+    url: `${BASE_URL}/founders/gold-dylan`,
     changeFrequency: "monthly",
     priority: 0.7,
   },
@@ -126,10 +126,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      * Vendor detail pages use:
      * /vendors/[slug]
      */
-    const vendorsPromise = fetchAllRows<{ slug: string | null; updated_at: string | null }>(() =>
+    const vendorsPromise = fetchAllRows<{ slug: string | null; updated_at: string | null; description: string | null }>(() =>
       supabase
         .from("vendor_profiles")
-        .select("slug, updated_at")
+        .select("slug, updated_at, description")
         .eq("is_verified", true)
         .not("slug", "is", null)
     );
@@ -140,10 +140,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      * Listing detail pages use:
      * /listings/[slug]
      */
-    const listingsPromise = fetchAllRows<{ slug: string | null; updated_at: string | null; category_id: string | null; image_urls: string[] | null }>(() =>
+    const listingsPromise = fetchAllRows<{ slug: string | null; updated_at: string | null; category_id: string | null; image_urls: string[] | null; description: string | null }>(() =>
       supabase
         .from("listings")
-        .select("slug, updated_at, category_id, image_urls")
+        .select("slug, updated_at, category_id, image_urls, description")
         .eq("status", "approved")
         .not("slug", "is", null)
     );
@@ -189,7 +189,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      */
     if (!vendorsError && vendors) {
       const vendorRoutes: SitemapEntry[] = vendors
-        .filter((vendor) => vendor.slug)
+        .filter((vendor) => vendor.slug && (vendor.description?.trim().length ?? 0) >= 80)
         .map((vendor) => ({
           url: `${BASE_URL}/vendors/${encodeURIComponent(
             String(vendor.slug)
@@ -211,7 +211,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
      */
     if (!listingsError && listings) {
       const listingRoutes: SitemapEntry[] = listings
-        .filter((listing) => listing.slug)
+        .filter((listing) => listing.slug && (listing.description?.trim().length ?? 0) >= 80 && Array.isArray(listing.image_urls) && listing.image_urls.some((u) => u.startsWith("https://")))
         .map((listing) => ({
           url: `${BASE_URL}/listings/${encodeURIComponent(
             String(listing.slug)

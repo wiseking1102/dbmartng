@@ -210,7 +210,8 @@ export async function generateMetadata({
 
     return {
       // The sitemap lists verified vendors only; keep unverified profiles out of Google.
-      ...(vendor.is_verified ? {} : { robots: { index: false, follow: true } }),
+      ...((!vendor.is_verified || (vendor.description?.trim().length ?? 0) < 80) ? { robots: { index: false, follow: true } } : {}),
+      alternates: { canonical: `/vendors/${slug}` },
       title: `${vendor.business_name} | DBMartNG`,
       description:
         vendor.description ||

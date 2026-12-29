@@ -46,6 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     ...((count ?? 0) === 0 ? { robots: { index: false, follow: true } } : {}),
+    alternates: { canonical: `/categories/${slug}` },
     title: `${category.name} — Verified Nigerian Businesses & Products`,
     description:
       category.description ||

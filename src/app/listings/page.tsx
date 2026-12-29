@@ -58,8 +58,8 @@ function href(p: { type?: Type; q?: string; category?: string; sort?: Sort; minP
 export async function generateMetadata({ searchParams }: { searchParams: Promise<Sp> }): Promise<Metadata> {
   const f = read(await searchParams);
   const label = f.type === "products" ? "Products" : f.type === "services" ? "Services" : "Products and Services";
-  const filtered = !!(f.q || f.category || f.sort !== "newest" || f.minPrice != null || f.maxPrice != null);
-  const canonical = href({ type: f.type, page: filtered ? 1 : f.page });
+  const filtered = !!(f.type !== "all" || f.q || f.category || f.sort !== "newest" || f.minPrice != null || f.maxPrice != null);
+  const canonical = filtered ? "/listings" : href({ page: f.page });
   return {
     title: `${label} for sale in Nigeria${f.page > 1 && !filtered ? ` (page ${f.page})` : ""}`,
     description: `Browse ${label.toLowerCase()} from verified Nigerian vendors on DBMartNG. See prices, compare sellers and message them directly.`,

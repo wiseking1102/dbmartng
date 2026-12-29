@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     // Only approved listings belong in Google; anything else stays out of the index.
-    ...(listing.status !== "approved" ? { robots: { index: false, follow: false } } : {}),
+    ...(listing.status !== "approved" || intro.length < 80 || !images.some((url) => url.startsWith("https://")) ? { robots: { index: false, follow: true } } : {}),
     title,
     description,
     alternates: { canonical: `/listings/${slug}` },
@@ -108,7 +108,7 @@ export default async function ListingDetailPage({ params }: Props) {
     .eq("slug", slug)
     .maybeSingle() as never) as unknown as { data: any };
 
-  if (!rawListing) {
+  if (!rawListing || rawListing.status !== "approved") {
     notFound();
   }
 
